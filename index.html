@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Messages en morse">
+    <title>Messages en morse</title>
+    <link id="appleIcon" rel="apple-touch-icon" sizes="180x180">
+    <link id="favIcon" rel="icon" type="image/png">
+
+    <script>
+        // Génération de l'icône (tapette noire et dorée sur bois marron traité)
+        (function genererIcone() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            const woodGrad = ctx.createLinearGradient(0, 0, 512, 512);
+            woodGrad.addColorStop(0, '#5c3419');
+            woodGrad.addColorStop(0.5, '#42230f');
+            woodGrad.addColorStop(1, '#2b1507');
+            ctx.fillStyle = woodGrad;
+            ctx.fillRect(0, 0, 512, 512);
+
+            ctx.strokeStyle = 'rgba(20, 8, 2, 0.35)';
+            for (let i = 0; i < 45; i++) {
+                ctx.lineWidth = (i % 3 === 0) ? 4 : 2;
+                ctx.beginPath();
+                let y = i * 12;
+                ctx.moveTo(0, y);
+                ctx.bezierCurveTo(170, y + Math.sin(i) * 14, 340, y - Math.cos(i) * 14, 512, y + 4);
+                ctx.stroke();
+            }
+
+            const gloss = ctx.createRadialGradient(200, 160, 20, 256, 256, 360);
+            gloss.addColorStop(0, 'rgba(255, 215, 160, 0.18)');
+            gloss.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+            ctx.fillStyle = gloss;
+            ctx.fillRect(0, 0, 512, 512);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.beginPath();
+            ctx.roundRect(78, 358, 364, 48, 14);
+            ctx.fill();
+
+            ctx.fillStyle = '#141414';
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(74, 350, 364, 46, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            const goldGrad = ctx.createLinearGradient(0, 200, 0, 360);
+            goldGrad.addColorStop(0, '#ffe680');
+            goldGrad.addColorStop(0.5, '#d4af37');
+            goldGrad.addColorStop(1, '#8a6814');
+
+            ctx.fillStyle = goldGrad;
+            ctx.fillRect(145, 315, 36, 35);
+            ctx.fillStyle = '#141414';
+            ctx.fillRect(138, 340, 50, 10);
+
+            ctx.fillStyle = '#141414';
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(350, 265, 44, 85, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = goldGrad;
+            ctx.beginPath();
+            ctx.arc(372, 288, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(372, 288);
+            ctx.rotate(-0.11);
+            ctx.fillStyle = goldGrad;
+            ctx.beginPath();
+            ctx.roundRect(-275, -11, 290, 22, 8);
+            ctx.fill();
+
+            ctx.fillStyle = '#b8860b';
+            ctx.fillRect(-195, -24, 16, 48);
+            ctx.fillStyle = '#ffe680';
+            ctx.beginPath();
+            ctx.roundRect(-203, -30, 32, 10, 4);
+            ctx.fill();
+
+            ctx.fillStyle = goldGrad;
+            ctx.fillRect(-265, 8, 22, 20);
+
+            ctx.fillStyle = '#111111';
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(-254, -18, 48, 18, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.ellipse(-254, -26, 36, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.ellipse(-262, -30, 18, 5, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            const dataUrl = canvas.toDataURL('image/png');
+            document.getElementById('appleIcon').href = dataUrl;
+            document.getElementById('favIcon').href = dataUrl;
+        })();
+
+        // Service Worker v6 : Mise à jour automatique + mode hors-ligne
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            const swCode = `
+                const CACHE = 'morse-app-v6';
+                
+                self.addEventListener('install', e => {
+                    self.skipWaiting();
+                    e.waitUntil(caches.open(CACHE).then(c => c.add(location.href)));
+                });
+
+                self.addEventListener('activate', e => {
+                    e.waitUntil(
+                        caches.keys().then(keys => Promise.all(
+                            keys.filter(k => k !== CACHE).map(k => caches.delete(k))
+                        ))
+                    );
+                });
+
+                self.addEventListener('fetch', e => {
+                    if (e.request.mode === 'navigate') {
+                        e.respondWith(
+                            fetch(e.request)
+                                .then(res => {
+                                    const resClone = res.clone();
+                                    caches.open(CACHE).then(c => c.put(e.request, resClone));
+                                    return res;
+                                })
+                                .catch(() => caches.match(e.request))
+                        );
+                    }
+                });
+            `;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+        }
+    </script>
+
+    <style>
+        :root {
+            --accent: #00ff41;
+            --bg-body: #121212;
+            --bg-container: #1e1e1e;
+            --bg-card: #141414;
+            --bg-bubble-me: #0f3818;
+            --key-lever: #ffd700;
+            --key-knob: #111111;
+            --key-led: #00ff41;
+            --key-base: #444444;
+        }
+
+        body { font-family: monospace; background: var(--bg-body); color: var(--accent); display: flex; justify-content: center; padding: 12px; margin: 0; transition: background 0.2s, color 0.2s; }
+        .container { background: var(--bg-container); border: 2px solid var(--accent); border-radius: 12px; padding: 18px; width: 100%; max-width: 940px; box-sizing: border-box; }
+        h1 { text-align: center; margin-top: 0; margin-bottom: 5px; font-size: 1.5em; text-transform: uppercase; letter-spacing: 2px; color: var(--accent); }
+        .app-subtitle { text-align: center; font-size: 0.8em; color: #888; margin-bottom: 18px; letter-spacing: 3px; }
+        
+        input[type="text"], select { background: #000; color: var(--accent); border: 1px solid var(--accent); padding: 11px; border-radius: 6px; font-family: monospace; width: 100%; box-sizing: border-box; margin-bottom: 10px; font-size: 1em; }
+        button { background: var(--accent); color: #000; border: none; padding: 11px; font-weight: bold; cursor: pointer; border-radius: 6px; font-family: monospace; width: 100%; transition: 0.15s; }
+        button:hover { filter: brightness(0.88); }
+        .hidden { display: none !important; }
+        
+        /* Écran d'accueil simplifié */
+        #welcomeScreen { max-width: 400px; margin: 20px auto; text-align: center; }
+        .welcome-desc { font-size: 0.9em; color: #aaa; margin-bottom: 18px; line-height: 1.4; }
+        .error { color: #ff4444; font-size: 0.9em; margin-bottom: 10px; text-align: center; }
+
+        /* Barre de navigation supérieure */
+        .top-navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid var(--accent); padding-bottom: 12px; margin-bottom: 15px; gap: 8px; flex-wrap: wrap;
+        }
+        .nav-tabs { display: flex; gap: 6px; flex: 1; min-width: 280px; }
+        .nav-tab {
+            flex: 1; background: var(--bg-card); color: var(--accent); border: 1px solid var(--accent);
+            padding: 10px 6px; font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .nav-tab.active { background: var(--accent); color: #000; }
+        .user-zone { display: flex; align-items: center; gap: 8px; font-size: 0.85em; }
+
+        /* Vue Liste des discussions (Format Messages) */
+        .inbox-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .inbox-title { font-size: 1.2em; font-weight: bold; text-transform: uppercase; }
+        .btn-new-chat { width: auto; padding: 8px 14px; font-size: 0.9em; }
+
+        .add-contact-panel { background: var(--bg-card); border: 1px dashed var(--accent); padding: 12px; border-radius: 8px; margin-bottom: 14px; }
+        .add-contact-hint { font-size: 0.8em; color: #999; margin-bottom: 8px; }
+        .add-contact-actions { display: flex; gap: 8px; }
+
+        .thread-list { display: flex; flex-direction: column; gap: 8px; }
+        .thread-card {
+            background: var(--bg-card); border: 1px solid #333; border-radius: 10px; padding: 12px 14px;
+            display: flex; align-items: center; gap: 12px; cursor: pointer; transition: 0.15s;
+        }
+        .thread-card:hover { border-color: var(--accent); }
+        .avatar-circle {
+            width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,0.5); border: 2px solid var(--accent);
+            display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2em; flex-shrink: 0; color: var(--accent);
+        }
+        .thread-info { flex: 1; min-width: 0; }
+        .thread-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .thread-name { font-weight: bold; font-size: 1.05em; color: #fff; }
+        .thread-time { font-size: 0.75em; color: #888; }
+        .thread-preview { font-size: 0.85em; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .unread-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+        /* Vue Conversation ouverte */
+        .chat-topbar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--bg-card); border: 1px solid #333; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;
+        }
+        .btn-back { width: auto; padding: 6px 12px; background: #2a2a2a; color: var(--accent); border: 1px solid var(--accent); font-size: 0.85em; }
+        .chat-contact-title { font-weight: bold; font-size: 1.05em; color: #fff; }
+        .btn-del-thread { width: auto; padding: 6px 10px; background: #331111; color: #ff4444; border: 1px solid #ff4444; font-size: 0.8em; }
+
+        .main-layout { display: flex; gap: 20px; align-items: stretch; }
+        .left-panel { flex: 1.25; display: flex; flex-direction: column; min-width: 0; }
+        .right-panel { flex: 1; background: var(--bg-card); border: 1px solid var(--accent); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; max-height: 550px; }
+        
+        @media (max-width: 768px) {
+            .main-layout { flex-direction: column; }
+            .right-panel { max-height: 240px; }
+        }
+
+        /* Bulles style Messages */
+        #chat { height: 220px; overflow-y: auto; background: #0a0a0a; border: 1px solid #333; padding: 12px; margin-bottom: 10px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }
+        .msg-bubble { max-width: 82%; padding: 8px 12px; border-radius: 12px; word-wrap: break-word; }
+        .msg-me { align-self: flex-end; background: var(--bg-bubble-me); border: 1px solid var(--accent); border-bottom-right-radius: 2px; }
+        .msg-other { align-self: flex-start; background: #1c1c1c; border: 1px solid #444; border-bottom-left-radius: 2px; }
+        .meta { font-size: 0.75em; color: #888; margin-bottom: 3px; }
+        .morse-text { font-size: 1.05em; letter-spacing: 2px; font-weight: bold; color: var(--accent); white-space: pre-wrap; }
+        .trad-text { font-size: 0.85em; color: #ddd; margin-top: 3px; border-top: 1px dashed rgba(255,255,255,0.15); padding-top: 3px; }
+
+        .morse-input-bar {
+            background: #000; color: var(--accent); border: 1px solid var(--accent); padding: 10px;
+            margin-bottom: 10px; font-size: 1.1em; letter-spacing: 2px; font-family: monospace;
+            width: 100%; box-sizing: border-box; border-radius: 6px;
+        }
+        .morse-input-bar:focus { outline: none; }
+
+        /* Tapette télégraphique personnalisable */
+        .telegraph-box {
+            background: var(--bg-card); border: 1px solid #444; border-radius: 8px; padding: 10px; margin-bottom: 10px;
+            display: flex; flex-direction: column; align-items: center; user-select: none; cursor: pointer; position: relative;
+        }
+        .telegraph-box:active, .telegraph-box.pressed { border-color: var(--accent); }
+        .led { width: 12px; height: 12px; border-radius: 50%; background: #222; border: 1px solid #555; position: absolute; top: 10px; right: 12px; transition: 0.05s; }
+        .telegraph-box.pressed .led { background: var(--key-led); box-shadow: 0 0 12px var(--key-led); }
+        .key-mechanism { width: 220px; height: 65px; position: relative; display: flex; align-items: center; justify-content: center; }
+        .base-plate { width: 200px; height: 14px; background: var(--key-base); border-radius: 4px; position: absolute; bottom: 5px; border-top: 2px solid #777; }
+        .pivot { width: 18px; height: 26px; background: #888; position: absolute; bottom: 19px; right: 45px; border-radius: 3px; }
+        .contact-point { width: 14px; height: 8px; background: var(--key-lever); position: absolute; bottom: 19px; left: 55px; border-radius: 2px; }
+        .lever { width: 165px; height: 8px; background: var(--key-lever); position: absolute; bottom: 36px; left: 30px; border-radius: 4px; transform-origin: 135px center; transition: transform 0.04s ease-out; }
+        .knob { width: 38px; height: 18px; background: var(--key-knob); border: 2px solid var(--accent); border-radius: 50%; position: absolute; left: -12px; top: -8px; box-shadow: 0 4px 6px rgba(0,0,0,0.8); }
+        .telegraph-box.pressed .lever { transform: rotate(-7deg); }
+        .tap-hint { font-size: 0.72em; color: #888; margin-top: 4px; text-align: center; }
+
+        .controls { display: flex; gap: 6px; margin-bottom: 10px; }
+        .btn-sub { flex: 1; background: #2a2a2a; color: var(--accent); border: 1px solid var(--accent); padding: 9px 4px; font-size: 0.82em; }
+        .btn-sub:hover { background: #383838; }
+        .send-row { display: flex; gap: 10px; }
+
+        .table-title { font-weight: bold; text-align: center; border-bottom: 1px solid #333; padding-bottom: 6px; margin-bottom: 6px; font-size: 0.95em; text-transform: uppercase; }
+        .table-sub { font-size: 0.75em; color: #888; text-align: center; margin-bottom: 8px; }
+        .table-scroll { overflow-y: auto; flex: 1; padding-right: 4px; }
+        .morse-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; user-select: none; }
+        .morse-cell {
+            background: #000; border: 1px solid #333; border-radius: 4px; padding: 6px 4px;
+            display: flex; justify-content: space-between; align-items: center; font-size: 0.85em;
+        }
+        .cell-char { font-weight: bold; color: #fff; background: #222; padding: 2px 6px; border-radius: 3px; }
+        .cell-code { color: var(--accent); letter-spacing: 1px; font-weight: bold; }
+
+        /* ================= MODULE APPRENTISSAGE (105 NIVEAUX) ================= */
+        .learn-header { display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 12px 15px; border-radius: 10px; border: 1px solid #333; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+        .stats-badges { display: flex; gap: 14px; font-weight: bold; font-size: 0.95em; flex-wrap: wrap; }
+        .badge-streak { color: #ffaa00; }
+        .badge-xp { color: var(--accent); }
+        .badge-lvl { color: #66d9ff; }
+
+        .learn-toolbar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+        .btn-continue-lvl { flex: 1.4; min-width: 220px; background: var(--accent); color: #000; font-size: 0.95em; padding: 11px; }
+        .chapter-select { flex: 1; min-width: 210px; margin-bottom: 0; font-size: 0.9em; }
+
+        .levels-scroll-container { max-height: 490px; overflow-y: auto; padding-right: 4px; }
+        .levels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px; }
+        .level-card {
+            background: var(--bg-card); border: 2px solid var(--accent); border-radius: 10px; padding: 12px;
+            text-align: center; cursor: pointer; transition: 0.15s; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .level-card:hover { transform: translateY(-2px); }
+        .level-card.completed { border-color: #2e8b57; opacity: 0.9; }
+        .level-card.current { border-color: var(--accent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.15); }
+        .level-card.locked { border-color: #333; opacity: 0.45; cursor: not-allowed; }
+        .level-card.locked:hover { transform: none; }
+        .level-num { font-size: 0.75em; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+        .level-title { font-size: 1em; font-weight: bold; color: #fff; margin: 5px 0; }
+        .level-chars { font-size: 0.85em; color: var(--accent); letter-spacing: 1.5px; margin-bottom: 8px; word-break: break-word; }
+        .level-status { font-size: 0.75em; padding: 4px 8px; border-radius: 4px; background: rgba(0,0,0,0.4); display: inline-block; }
+
+        .lesson-box { max-width: 560px; margin: 0 auto; background: var(--bg-card); border: 1px solid var(--accent); border-radius: 12px; padding: 18px; }
+        .progress-container { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .progress-bar-bg { flex: 1; height: 14px; background: #000; border-radius: 10px; border: 1px solid #444; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
+
+        .question-prompt { text-align: center; font-size: 1.02em; color: #ccc; margin-bottom: 10px; }
+        .target-display {
+            text-align: center; font-size: 2.3em; font-weight: bold; color: #fff;
+            background: #000; border: 2px dashed var(--accent); border-radius: 12px; padding: 16px 10px; margin-bottom: 14px; letter-spacing: 3px; word-break: break-word;
+        }
+        .hint-code { font-size: 0.42em; color: #888; display: block; margin-top: 6px; letter-spacing: 2px; }
+
+        .qcm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .qcm-btn {
+            background: #000; color: var(--accent); border: 2px solid #444; padding: 14px 8px;
+            font-size: 1.15em; border-radius: 10px; word-break: break-word;
+        }
+        .qcm-btn:hover { border-color: var(--accent); }
+        .qcm-btn.selected { border-color: var(--accent); background: var(--bg-bubble-me); color: #fff; }
+
+        .learn-input-box { text-align: center; background: #000; border: 1px solid var(--accent); border-radius: 8px; padding: 8px; margin-bottom: 10px; }
+        .learn-input-preview { font-size: 1.5em; letter-spacing: 3px; min-height: 36px; color: var(--accent); white-space: pre-wrap; word-break: break-all; }
+        .learn-live-trad { font-size: 0.85em; color: #aaa; margin-top: 4px; border-top: 1px dashed #333; padding-top: 3px; }
+
+        .feedback-banner { padding: 12px; border-radius: 8px; text-align: center; font-weight: bold; margin-top: 12px; font-size: 0.95em; }
+        .feedback-ok { background: #0f3818; border: 1px solid #00ff41; color: #00ff41; }
+        .feedback-ko { background: #3b1111; border: 1px solid #ff4444; color: #ff6666; }
+
+        /* ================= SECTION RÉGLAGES ================= */
+        .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
+        .settings-card { background: var(--bg-card); border: 1px solid #333; border-radius: 10px; padding: 15px; }
+        .settings-card h3 { margin-top: 0; margin-bottom: 12px; font-size: 1.05em; border-bottom: 1px solid #333; padding-bottom: 6px; text-transform: uppercase; color: #fff; }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; font-size: 0.9em; }
+        .setting-row:last-child { margin-bottom: 0; }
+        .setting-row label { flex: 1; color: #ddd; }
+        .setting-row input[type="color"] { width: 52px; height: 34px; padding: 2px; border: 1px solid #555; border-radius: 6px; background: #000; cursor: pointer; }
+        .setting-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+        .setting-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; }
+        .preset-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .preset-btn { padding: 8px; font-size: 0.82em; border: 1px solid #555; background: #000; color: #fff; }
+        .preset-btn:hover { border-color: var(--accent); }
+        .danger-zone { border-color: #552222; }
+        .btn-danger { background: #ff4444; color: #fff; margin-top: 6px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- ÉCRAN D'ACCUEIL SIMPLIFIÉ -->
+    <div id="welcomeScreen" class="hidden">
+        <h1>Messages en morse</h1>
+        <div class="app-subtitle">-- . ... ... .- --. . ...</div>
+        <p class="welcome-desc">Choisissez votre nom d'utilisateur pour envoyer des messages en morse, personnaliser votre équipement et progresser à travers 105 niveaux.</p>
+
+        <div id="erreurAuth" class="error"></div>
+        <input type="text" id="inputMonPseudo" placeholder="Votre nom (ex: Thomas)">
+        <button onclick="validerPseudo()">CONTINUER</button>
+    </div>
+
+    <!-- APPLICATION PRINCIPALE -->
+    <div id="appScreen" class="hidden">
+        <!-- MENU SUPÉRIEUR -->
+        <div class="top-navbar">
+            <div class="nav-tabs">
+                <button id="navBtnMessages" class="nav-tab active" onclick="changerSection('messages')">💬 Messages</button>
+                <button id="navBtnLearn" class="nav-tab" onclick="changerSection('learn')">🎓 Apprentissage</button>
+                <button id="navBtnSettings" class="nav-tab" onclick="changerSection('settings')">⚙️ Réglages</button>
+            </div>
+            <div class="user-zone">
+                <span>Moi : <strong id="affichePseudo"></strong></span>
+            </div>
+        </div>
+
+        <!-- ==================== SECTION 1 : MESSAGES ==================== -->
+        <div id="sectionMessages">
+            <!-- VUE A : LISTE DES DISCUSSIONS EN COURS -->
+            <div id="viewThreadList">
+                <div class="inbox-header">
+                    <div class="inbox-title">Discussions</div>
+                    <button class="btn-new-chat" onclick="toggleAjoutContact()">+ Nouveau message</button>
+                </div>
+
+                <div id="panelAjoutContact" class="add-contact-panel hidden">
+                    <div class="add-contact-hint">Entrez le nom exact de votre contact (il doit aussi ajouter votre nom).</div>
+                    <input type="text" id="nouveauNomContact" placeholder="Nom du contact (ex: Marc)">
+                    <div class="add-contact-actions">
+                        <button onclick="enregistrerNouveauContact()">Ouvrir la discussion</button>
+                        <button style="background:#333; color:#fff;" onclick="toggleAjoutContact()">Annuler</button>
+                    </div>
+                </div>
+
+                <div class="thread-list" id="listeDiscussions"></div>
+            </div>
+
+            <!-- VUE B : FIL DE CONVERSATION OUVERT -->
+            <div id="viewConversation" class="hidden">
+                <div class="chat-topbar">
+                    <button class="btn-back" onclick="retourListeDiscussions()">← Messages</button>
+                    <div class="chat-contact-title" id="titreConversationActive">Contact</div>
+                    <button class="btn-del-thread" onclick="supprimerDiscussionActive()">Supprimer</button>
+                </div>
+
+                <div class="main-layout">
+                    <div class="left-panel">
+                        <div id="chat"></div>
+                        <input type="text" id="champMorse" class="morse-input-bar" placeholder="Tapez ici avec . et - (1 espace = lettre, 3 = mot)..." oninput="filtrerSaisieMorse()">
+
+                        <div class="telegraph-box" id="tapetteMorse"
+                             onmousedown="debutAppui(event, 'chat')" onmouseup="finAppui(event, 'chat')" onmouseleave="annulerAppui()"
+                             ontouchstart="debutAppui(event, 'chat')" ontouchend="finAppui(event, 'chat')">
+                            <div class="led"></div>
+                            <div class="key-mechanism">
+                                <div class="lever"><div class="knob"></div></div>
+                                <div class="contact-point"></div>
+                                <div class="pivot"></div>
+                                <div class="base-plate"></div>
+                            </div>
+                            <div class="tap-hint">Cliquez, touchez ou appuyez sur [ESPACE]</div>
+                        </div>
+
+                        <div class="controls">
+                            <button class="btn-sub" onclick="ajouterSymbole('.')">Point ( · )</button>
+                            <button class="btn-sub" onclick="ajouterSymbole('-')">Trait ( — )</button>
+                            <button class="btn-sub" onclick="ajouterSymbole(' ')">Lettre (1 esp.)</button>
+                            <button class="btn-sub" onclick="ajouterSymbole('   ')">Mot (3 esp.)</button>
+                        </div>
+
+                        <div class="send-row">
+                            <button style="background:#ff4444; color:white; width: 30%;" onclick="effacer()">Effacer</button>
+                            <button style="width: 70%;" onclick="envoyerMessage()">ENVOYER LE SIGNAL</button>
+                        </div>
+                    </div>
+
+                    <div class="right-panel">
+                        <div class="table-title">Alphabet & Signes</div>
+                        <div class="table-sub">1 espace = lettre | 3 espaces = mot</div>
+                        <div class="table-scroll">
+                            <div class="morse-grid" id="tableauSignes"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SECTION 2 : APPRENTISSAGE (105 NIVEAUX) ==================== -->
+        <div id="sectionLearn" class="hidden">
+            <div class="learn-header">
+                <div style="font-weight:bold; font-size:1.1em;">PARCOURS MORSE (105 NIVEAUX)</div>
+                <div class="stats-badges">
+                    <span class="badge-lvl">🏆 Niveau : <span id="learnCurrentLvl">1</span>/105</span>
+                    <span class="badge-streak">🔥 Série : <span id="learnStreak">0</span></span>
+                    <span class="badge-xp">⚡ XP : <span id="learnXP">0</span></span>
+                </div>
+            </div>
+
+            <!-- MENU DES 105 NIVEAUX -->
+            <div id="learnLevelsView">
+                <div class="learn-toolbar">
+                    <button class="btn-continue-lvl" id="btnContinuerNiveau" onclick="lancerNiveauActuel()">▶ CONTINUER NIVEAU 1</button>
+                    <select id="filtreChapitre" class="chapter-select" onchange="filtrerChapitre()">
+                        <option value="all">Tous les chapitres (1 - 105)</option>
+                        <option value="1">Chap. 1 : Les Bases (Niv. 1-15)</option>
+                        <option value="2">Chap. 2 : Alphabet Complet (Niv. 16-30)</option>
+                        <option value="3">Chap. 3 : Chiffres & Signes (Niv. 31-45)</option>
+                        <option value="4">Chap. 4 : Mots Courts (Niv. 46-65)</option>
+                        <option value="5">Chap. 5 : Mots Courants (Niv. 66-85)</option>
+                        <option value="6">Chap. 6 : Messages Radio (Niv. 86-105)</option>
+                    </select>
+                </div>
+
+                <div class="levels-scroll-container" id="levelsScroll">
+                    <div class="levels-grid" id="levelsGrid"></div>
+                </div>
+            </div>
+
+            <!-- EXERCICE EN COURS -->
+            <div id="learnExerciseView" class="lesson-box hidden">
+                <div class="progress-container">
+                    <button class="btn-back" onclick="quitterLecon()">✕</button>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="lessonProgressBar"></div>
+                    </div>
+                    <span id="lessonStepText" style="font-size:0.85em;">1/6</span>
+                </div>
+
+                <div class="question-prompt" id="questionPrompt"></div>
+                <div class="target-display" id="targetDisplay"></div>
+
+                <!-- Zone Mode Manipulation (Tapette) -->
+                <div id="modeTapZone" class="hidden">
+                    <div class="learn-input-box">
+                        <div class="learn-input-preview" id="learnMorseInput"></div>
+                        <div class="learn-live-trad" id="learnLiveTrad">Aperçu : —</div>
+                    </div>
+                    <div class="telegraph-box" id="tapetteLearn"
+                         onmousedown="debutAppui(event, 'learn')" onmouseup="finAppui(event, 'learn')" onmouseleave="annulerAppui()"
+                         ontouchstart="debutAppui(event, 'learn')" ontouchend="finAppui(event, 'learn')">
+                        <div class="led"></div>
+                        <div class="key-mechanism">
+                            <div class="lever"><div class="knob"></div></div>
+                            <div class="contact-point"></div>
+                            <div class="pivot"></div>
+                            <div class="base-plate"></div>
+                        </div>
+                        <div class="tap-hint">Manipulez la tapette ou utilisez [ESPACE]</div>
+                    </div>
+                    <div class="controls">
+                        <button class="btn-sub" onclick="ajouterSymboleLearn('.')">Point ( · )</button>
+                        <button class="btn-sub" onclick="ajouterSymboleLearn('-')">Trait ( — )</button>
+                        <button class="btn-sub" id="btnLearnSpaceChar" onclick="ajouterSymboleLearn(' ')">Lettre (1 esp.)</button>
+                        <button class="btn-sub" id="btnLearnSpaceWord" onclick="ajouterSymboleLearn('   ')">Mot (3 esp.)</button>
+                        <button class="btn-sub" style="background:#331111; color:#ff6666; border-color:#ff4444;" onclick="effacerLearn()">Effacer</button>
+                    </div>
+                </div>
+
+                <!-- Zone Mode QCM (Décodage) -->
+                <div id="modeQcmZone" class="hidden">
+                    <button class="btn-sub" style="margin-bottom:12px;" onclick="ecouterCodeQuestion()">🔊 Écouter le signal morse</button>
+                    <div class="qcm-grid" id="qcmOptions"></div>
+                </div>
+
+                <button id="btnValiderExo" onclick="verifierReponse()">VÉRIFIER</button>
+                <div id="feedbackExo" class="feedback-banner hidden"></div>
+            </div>
+        </div>
+
+        <!-- ==================== SECTION 3 : RÉGLAGES ==================== -->
+        <div id="sectionSettings" class="hidden">
+            <div class="inbox-header">
+                <div class="inbox-title">Réglages & Personnalisation</div>
+            </div>
+
+            <div class="settings-grid">
+                <!-- Carte 1 : Couleurs de l'interface -->
+                <div class="settings-card">
+                    <h3>🎨 Couleurs de l'application</h3>
+                    <div class="preset-btns">
+                        <button class="preset-btn" onclick="appliquerThemePreset('matrix')">🟢 Matrix Vert</button>
+                        <button class="preset-btn" onclick="appliquerThemePreset('gold')">🟡 Or Classique</button>
+                        <button class="preset-btn" onclick="appliquerThemePreset('cyber')">🔵 Bleu Cyber</button>
+                        <button class="preset-btn" onclick="appliquerThemePreset('amber')">🟠 Ambre Rétro</button>
+                    </div>
+                    <div class="setting-row">
+                        <label>Couleur principale (textes & boutons)</label>
+                        <input type="color" id="cfgAccent" onchange="majReglageCouleur('accent', this.value)">
+                    </div>
+                    <div class="setting-row">
+                        <label>Fond de l'écran</label>
+                        <input type="color" id="cfgBgBody" onchange="majReglageCouleur('bgBody', this.value)">
+                    </div>
+                    <div class="setting-row">
+                        <label>Fond des fenêtres & panneaux</label>
+                        <input type="color" id="cfgBgContainer" onchange="majReglageCouleur('bgContainer', this.value)">
+                    </div>
+                    <div class="setting-row">
+                        <label>Bulles de mes messages</label>
+                        <input type="color" id="cfgBgBubbleMe" onchange="majReglageCouleur('bgBubbleMe', this.value)">
+                    </div>
+                </div>
+
+                <!-- Carte 2 : Couleurs de la Manette (Tapette) -->
+                <div class="settings-card">
+                    <h3>🎛️ Couleurs de la manette (Tapette)</h3>
+                    <!-- Aperçu en direct de la tapette -->
+                    <div class="telegraph-box" style="margin-bottom: 14px;"
+                         onmousedown="debutAppui(event, 'preview')" onmouseup="finAppui(event, 'preview')" onmouseleave="annulerAppui()"
+                         ontouchstart="debutAppui(event, 'preview')" ontouchend="finAppui(event, 'preview')" id="tapettePreview">
+                        <div class="led"></div>
+                        <div class="key-mechanism">
+                            <div class="lever"><div class="knob"></div></div>
+                            <div class="contact-point"></div>
+                            <div class="pivot"></div>
+                            <div class="base-plate"></div>
+                        </div>
+                        <div class="tap-hint">Cliquez pour tester votre manette</div>
+                    </div>
+
+                    <div class="setting-row">
+                        <label>Bras / Levier métallique</label>
+                        <input type="color" id="cfgKeyLever" onchange="majReglageCouleur('keyLever', this.value)">
+                    </div>
+                    <div class="setting-row">
+                        <label>Bouton / Molette d'appui</label>
+                        <input type="color" id="cfgKeyKnob" onchange="majReglageCouleur('keyKnob', this.value)">
+                    </div>
+                    <div class="setting-row">
+                        <label>Voyant lumineux (LED)</label>
+                        <input type="color" id="cfgKeyLed" onchange="majReglageCouleur('keyLed', this.value)">
+                    </div>
+                    <div class="setting-row">
+                        <label>Socle de la manette</label>
+                        <input type="color" id="cfgKeyBase" onchange="majReglageCouleur('keyBase', this.value)">
+                    </div>
+                </div>
+
+                <!-- Carte 3 : Audio & Sensibilité -->
+                <div class="settings-card">
+                    <h3>🔊 Son & Manipulation</h3>
+                    <div class="setting-row">
+                        <label>Bip sonore lors de l'appui</label>
+                        <input type="checkbox" id="cfgSound" onchange="majReglageOption('sound', this.checked)">
+                    </div>
+                    <div class="setting-row">
+                        <label>Vibration tactile (mobile)</label>
+                        <input type="checkbox" id="cfgVibrate" onchange="majReglageOption('vibrate', this.checked)">
+                    </div>
+                    <div class="setting-row">
+                        <label>Tonalité bip : <strong id="valFreq">600</strong> Hz</label>
+                        <input type="range" id="cfgFreq" min="300" max="1200" step="25" oninput="majReglageOption('freq', parseInt(this.value))">
+                    </div>
+                    <div class="setting-row">
+                        <label>Seuil point/trait : <strong id="valThreshold">200</strong> ms</label>
+                        <input type="range" id="cfgThreshold" min="100" max="400" step="10" oninput="majReglageOption('threshold', parseInt(this.value))">
+                    </div>
+                    <div class="setting-row">
+                        <label>Vitesse d'écoute (Leçons)</label>
+                        <select id="cfgPlaySpeed" style="width:auto; margin-bottom:0; padding:6px;" onchange="majReglageOption('playSpeed', parseFloat(this.value))">
+                            <option value="1.4">Lent</option>
+                            <option value="1">Normal</option>
+                            <option value="0.65">Rapide</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Carte 4 : Profil & Données -->
+                <div class="settings-card danger-zone">
+                    <h3>👤 Compte & Données</h3>
+                    <div class="setting-row">
+                        <label>Nom affiché : <strong id="settingsPseudoDisplay"></strong></label>
+                        <button style="width:auto; padding:7px 12px;" onclick="changerMonNom()">Modifier</button>
+                    </div>
+                    <button class="btn-sub" style="margin-bottom:8px;" onclick="reinitialiserProgression()">Réinitialiser les 105 niveaux</button>
+                    <button class="btn-danger" onclick="toutEffacerApp()">Effacer toutes mes données</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const DICO_MORSE = {
+        ".-":"A", "-...":"B", "-.-.":"C", "-..":"D", ".":"E", "..-.":"F", "--.":"G", "....":"H", "..":"I",
+        ".---":"J", "-.-":"K", ".-..":"L", "--":"M", "-.":"N", "---":"O", ".--.":"P", "--.-":"Q", ".-.":"R",
+        "...":"S", "-":"T", "..-":"U", "...-":"V", ".--":"W", "-..-":"X", "-.--":"Y", "--..":"Z",
+        "-----":"0", ".----":"1", "..---":"2", "...--":"3", "....-":"4", ".....":"5", "-....":"6", "--...":"7", "---..":"8", "----.":"9",
+        ".-.-.-":".", "--..--":",", "..--..":"?", ".----.":"'", "-.-.--":"!", "-..-.":"/",
+        "-.--.":"(", "-.--.-":")", ".-...":"&", "---...":":", "-.-.-.":";", "-...-":"=",
+        ".-.-.":"+", "-....-":"-", "..--.-":"_", ".-..-.":'"', "...-..-":"$", ".--.-.":"@",
+        "..-..":"É", ".--.-":"À", "---.":"Ö", "..--":"Ü", "--.--":"Ñ"
+    };
+
+    const LETTRE_VERS_MORSE = {};
+    for (const [morse, lettre] of Object.entries(DICO_MORSE)) {
+        LETTRE_VERS_MORSE[lettre] = morse;
+    }
+
+    function texteVersMorse(texte) {
+        return texte.toUpperCase().trim().split(/ +/).map(mot =>
+            mot.split("").map(c => LETTRE_VERS_MORSE[c] || "").filter(Boolean).join(" ")
+        ).join("   ");
+    }
+
+    // ================= GÉNÉRATION DES 105 NIVEAUX =================
+    const NIVEAUX_APPRENTISSAGE = (function generer105Niveaux() {
+        const niveaux = [];
+
+        const chap1 = [
+            { t: "Premiers signaux", items: ["E", "T"] },
+            { t: "Points et traits", items: ["A", "N"] },
+            { t: "Révision E T A N", items: ["E", "T", "A", "N"] },
+            { t: "Signaux courts", items: ["I", "M"] },
+            { t: "Triples signaux", items: ["S", "O"] },
+            { t: "Révision I M S O", items: ["I", "M", "S", "O"] },
+            { t: "Mix E T A N I M", items: ["E", "T", "A", "N", "I", "M"] },
+            { t: "La voyelle U", items: ["U", "S", "O"] },
+            { t: "La lettre R", items: ["R", "A", "E"] },
+            { t: "La lettre D", items: ["D", "N", "T"] },
+            { t: "Révision U R D", items: ["U", "R", "D", "O"] },
+            { t: "La lettre K", items: ["K", "N", "R"] },
+            { t: "La lettre G", items: ["G", "M", "D"] },
+            { t: "Les lettres W et L", items: ["W", "L", "R", "U"] },
+            { t: "Bilan Chapitre 1", items: ["E", "T", "A", "N", "I", "M", "S", "O", "U", "R", "D", "K", "G", "W", "L"] }
+        ];
+        chap1.forEach((c, idx) => niveaux.push({ id: idx + 1, chap: 1, titre: c.t, items: c.items, modeMot: false }));
+
+        const chap2 = [
+            { t: "Les lettres B et H", items: ["B", "H", "S", "D"] },
+            { t: "Les lettres F et V", items: ["F", "V", "U", "I"] },
+            { t: "Révision B H F V", items: ["B", "H", "F", "V"] },
+            { t: "Les lettres C et P", items: ["C", "P", "R", "K"] },
+            { t: "Les lettres J et Q", items: ["J", "Q", "W", "G"] },
+            { t: "Révision C P J Q", items: ["C", "P", "J", "Q"] },
+            { t: "Les lettres X et Y", items: ["X", "Y", "K", "C"] },
+            { t: "La lettre Z", items: ["Z", "Q", "G", "B"] },
+            { t: "Révision X Y Z", items: ["X", "Y", "Z", "J"] },
+            { t: "Toutes les voyelles", items: ["A", "E", "I", "O", "U", "Y"] },
+            { t: "Signaux à 4 symboles (1)", items: ["B", "C", "F", "H", "J", "L"] },
+            { t: "Signaux à 4 symboles (2)", items: ["P", "Q", "V", "X", "Y", "Z"] },
+            { t: "Les lettres miroirs", items: ["A", "N", "R", "K", "D", "U", "G", "W"] },
+            { t: "Défi Alphabet A-M", items: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"] },
+            { t: "Défi Alphabet N-Z", items: ["N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"] }
+        ];
+        chap2.forEach((c, idx) => niveaux.push({ id: idx + 16, chap: 2, titre: c.t, items: c.items, modeMot: false }));
+
+        const chap3 = [
+            { t: "Chiffres 1 et 2", items: ["1", "2"] },
+            { t: "Chiffres 3 et 4", items: ["3", "4"] },
+            { t: "Le chiffre 5", items: ["5", "1", "2", "3", "4"] },
+            { t: "Révision 1 à 5", items: ["1", "2", "3", "4", "5"] },
+            { t: "Chiffres 6 et 7", items: ["6", "7"] },
+            { t: "Chiffres 8 et 9", items: ["8", "9"] },
+            { t: "Le chiffre 0", items: ["0", "6", "7", "8", "9"] },
+            { t: "Révision 6 à 0", items: ["6", "7", "8", "9", "0"] },
+            { t: "Tous les chiffres", items: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] },
+            { t: "Point et Virgule", items: [".", ","] },
+            { t: "Question et Exclamation", items: ["?", "!"] },
+            { t: "Slash et Égal", items: ["/", "="] },
+            { t: "Signes spéciaux", items: ["@", "+", "-", ":"] },
+            { t: "Accents français", items: ["É", "À"] },
+            { t: "Bilan Chiffres & Signes", items: ["1", "5", "0", ".", ",", "?", "!", "/", "É"] }
+        ];
+        chap3.forEach((c, idx) => niveaux.push({ id: idx + 31, chap: 3, titre: c.t, items: c.items, modeMot: false }));
+
+        const chap4 = [
+            { t: "Mots de 2 lettres (1)", items: ["ET", "OU", "UN", "LE"] },
+            { t: "Mots de 2 lettres (2)", items: ["LA", "SI", "NO", "OK"] },
+            { t: "Mots de 2 lettres (3)", items: ["JE", "TU", "IL", "ON"] },
+            { t: "Mots de 2 lettres (4)", items: ["CE", "SE", "ME", "TE"] },
+            { t: "Le signal SOS", items: ["SOS", "OUI", "NON"] },
+            { t: "Nature (3 lettres)", items: ["MER", "AIR", "SOL", "EAU"] },
+            { t: "Éléments (3 lettres)", items: ["FEU", "VENT", "LAC", "PIC"] },
+            { t: "Temps & Jour", items: ["AN", "MOI", "JOUR", "NUIT"] },
+            { t: "Direction & Lieu", items: ["RUE", "CAP", "SUD", "EST"] },
+            { t: "Actions courtes", items: ["DIR", "VOI", "FIN", "BUT"] },
+            { t: "Qualités courtes", items: ["BON", "BAS", "DUR", "PUR"] },
+            { t: "Objets simples", items: ["CLE", "SAC", "FIL", "LIT"] },
+            { t: "Personnes", items: ["ROI", "AMI", "FILS", "GENS"] },
+            { t: "Codes Radio courts", items: ["QTH", "QSL", "QRZ", "73"] },
+            { t: "Mots avec X et Z", items: ["SIX", "DIX", "GAZ", "NEZ"] },
+            { t: "Mots avec K et W", items: ["SKI", "KIL", "WEB", "WATT"] },
+            { t: "Mots rapides (1)", items: ["VIE", "VOI", "PAS", "TOI"] },
+            { t: "Mots rapides (2)", items: ["CAR", "PAR", "SUR", "SOU"] },
+            { t: "Révision Mots 3 lettres (1)", items: ["SOS", "AMI", "MER", "FEU", "BON", "CAP"] },
+            { t: "Révision Mots 3 lettres (2)", items: ["OUI", "NON", "SUD", "EST", "ROI", "FIN"] }
+        ];
+        chap4.forEach((c, idx) => niveaux.push({ id: idx + 46, chap: 4, titre: c.t, items: c.items, modeMot: true }));
+
+        const chap5 = [
+            { t: "Univers Télégraphe", items: ["CODE", "ONDE", "ECHO", "BIP"] },
+            { t: "Communication", items: ["TEXTE", "SIGNE", "LETTRE", "MOT"] },
+            { t: "Exploration", items: ["NORD", "OUEST", "CARTE", "ROUTE"] },
+            { t: "Mission Secrète", items: ["AGENT", "BASE", "PLAN", "ZONE"] },
+            { t: "Sécurité", items: ["GARDE", "ALERTE", "ABRI", "PORT"] },
+            { t: "Temps & Heure", items: ["HEURE", "MATIN", "SOIR", "TARD"] },
+            { t: "Météo", items: ["PLUIE", "VENT", "ORAGE", "CIEL"] },
+            { t: "Navigation", items: ["PHARE", "NAVIRE", "QUAI", "ANCRE"] },
+            { t: "Montagne", items: ["MONT", "VAL", "ROCHE", "NEIGE"] },
+            { t: "Couleurs", items: ["NOIR", "BLANC", "ROUGE", "VERT"] },
+            { t: "Nombres écrits", items: ["DEUX", "TROIS", "CINQ", "SEPT"] },
+            { t: "Verbes utiles (1)", items: ["ALLER", "VENIR", "VOIR", "DIRE"] },
+            { t: "Verbes utiles (2)", items: ["FAIRE", "SAVOIR", "LIRE", "ECRIRE"] },
+            { t: "Salutations", items: ["SALUT", "MERCI", "BRAVO", "ADIEU"] },
+            { t: "Technologie", items: ["RADIO", "CABLE", "POSTE", "TOUR"] },
+            { t: "Espace", items: ["LUNE", "TERRE", "ASTR", "ORBIT"] },
+            { t: "Animaux", items: ["LOUP", "AIGLE", "OURS", "CERF"] },
+            { t: "Ville", items: ["PLACE", "PONT", "GARE", "TOUR"] },
+            { t: "Défi Mots 4 lettres", items: ["CODE", "NORD", "BASE", "VENT", "LUNE", "GARE"] },
+            { t: "Défi Mots 5 lettres", items: ["AGENT", "MORSE", "RADIO", "PHARE", "SALUT", "MERCI"] }
+        ];
+        chap5.forEach((c, idx) => niveaux.push({ id: idx + 66, chap: 5, titre: c.t, items: c.items, modeMot: true }));
+
+        const chap6 = [
+            { t: "Accusés de réception", items: ["BIEN RECU", "OK MERCI", "COMPRIS"] },
+            { t: "Départs & Arrivées", items: ["EN ROUTE", "JE PART", "ARRIVE"] },
+            { t: "État de situation", items: ["TOUT VA BIEN", "RAS ICI", "PRET"] },
+            { t: "Demandes rapides", items: ["REPETE SVP", "ATTENDS", "PARLE"] },
+            { t: "Rendez-vous", items: ["A DEMAIN", "CE SOIR", "A MIDI"] },
+            { t: "Positions", items: ["AU NORD", "AU SUD", "EN MER", "AU PORT"] },
+            { t: "Urgences", items: ["AIDE MOI", "URGENT", "DANGER"] },
+            { t: "Météo en direct", items: ["BEAU TEMPS", "FORT VENT", "MER CALME"] },
+            { t: "Codes Q Internationaux", items: ["QTH PARIS", "QSL OK", "QRV PRET"] },
+            { t: "Salutations d'agent", items: ["SALUT AGENT", "BONJOUR AMI", "BONSOIR"] },
+            { t: "Fin de transmission", items: ["FIN MESSAGE", "TERMINE", "A TOI"] },
+            { t: "Vérification signal", items: ["SIGNAL FORT", "TEST RADIO", "5 SUR 5"] },
+            { t: "Messages codés (1)", items: ["CODE VERT", "ZONE SURE", "BASE OK"] },
+            { t: "Messages codés (2)", items: ["MISSION OK", "CAP NORD", "HEURE H"] },
+            { t: "Questions courtes", items: ["OU ES TU ?", "CA VA ?", "PRET ?"] },
+            { t: "Réponses courtes", items: ["OUI PRET", "EN PLACE", "J ARRIVE"] },
+            { t: "Phrases de liaison", items: ["PLUS TARD", "SANS DOUTE", "BIEN SUR"] },
+            { t: "Challenge Télégraphiste 1", items: ["SOS EN MER", "CAP AU SUD", "VENT FORT"] },
+            { t: "Challenge Télégraphiste 2", items: ["AGENT EN ROUTE", "SIGNAL RECU", "A DEMAIN"] },
+            { t: "Examen Final Niveau 105", items: ["MESSAGE RECU", "MISSION ACCOMPLIE", "BRAVO AGENT"] }
+        ];
+        chap6.forEach((c, idx) => niveaux.push({ id: idx + 86, chap: 6, titre: c.t, items: c.items, modeMot: true }));
+
+        return niveaux;
+    })();
+
+    const DEFAULT_SETTINGS = {
+        accent: '#00ff41',
+        bgBody: '#121212',
+        bgContainer: '#1e1e1e',
+        bgCard: '#141414',
+        bgBubbleMe: '#0f3818',
+        keyLever: '#ffd700',
+        keyKnob: '#111111',
+        keyLed: '#00ff41',
+        keyBase: '#444444',
+        sound: true,
+        vibrate: true,
+        freq: 600,
+        threshold: 200,
+        playSpeed: 1
+    };
+
+    const STORAGE_KEY = 'morse_messages_app_v6';
+    let profilUtilisateur = {
+        pseudo: "",
+        contacts: [],
+        learn: { niveauMax: 1, xp: 0, streak: 0 },
+        settings: { ...DEFAULT_SETTINGS }
+    };
+
+    let canalOuvert = null;
+    let ecouteursSSE = {};
+    let sectionActive = 'messages';
+    let chapitreFiltre = 'all';
+
+    // Variables Tapette & Audio
+    let tempsDebut = 0;
+    let enCoursAppui = false;
+    let cibleAppui =
