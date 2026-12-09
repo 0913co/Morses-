@@ -849,3 +849,755 @@
     let tempsDebut = 0;
     let enCoursAppui = false;
     let cibleAppui =
+         'chat';
+    let audioCtx = null;
+    let oscillator = null;
+
+    // Variables Apprentissage
+    let leconEnCours = null;
+    let choixQcmSelectionne = null;
+    let enAttenteSuivant = false;
+
+    const champMorse = document.getElementById('champMorse');
+
+    // Remplissage du tableau de référence
+    const tableauSignes = document.getElementById('tableauSignes');
+    for (const [morse, lettre] of Object.entries(DICO_MORSE)) {
+        const cell = document.createElement('div');
+        cell.className = 'morse-cell';
+        cell.innerHTML = `<span class="cell-char">${lettre}</span><span class="cell-code">${morse}</span>`;
+        tableauSignes.appendChild(cell);
+    }
+
+    function filtrerSaisieMorse() {
+        champMorse.value = champMorse.value.replace(/[^.\- ]/g, '');
+    }
+
+    champMorse.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            envoyerMessage();
+        }
+    });
+
+    document.getElementById('inputMonPseudo').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') validerPseudo();
+    });
+
+    // ================= INITIALISATION & PROFIL SANS CODE =================
+    async function hacherTexte(texte) {
+        const msgBuffer = new TextEncoder().encode(texte);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('').substring(0, 24);
+    }
+
+    async function genererCanalDirect(nom1, nom2) {
+        const paireTriee = [nom1.trim().toLowerCase(), nom2.trim().toLowerCase()].sort().join('::');
+        return "morse-dm-" + await hacherTexte(paireTriee);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const sauvegarde = JSON.parse(localStorage.getItem(STORAGE_KEY))
+            || JSON.parse(localStorage.getItem('morse_messages_app_v5'))
+            || JSON.parse(localStorage.getItem('morse_messages_app_v4'));
+
+        if (sauvegarde && sauvegarde.pseudo) {
+            profilUtilisateur = {
+                pseudo: sauvegarde.pseudo,
+                contacts: sauvegarde.contacts || [],
+                learn: sauvegarde.learn || { niveauMax: 1, xp: 0, streak: 0 },
+                settings: { ...DEFAULT_SETTINGS, ...(sauvegarde.settings || {}) }
+            };
+            appliquerReglagesVisuels();
+            sauvegarderProfil();
+            demarrerApplication();
+        } else {
+            appliquerReglagesVisuels();
+            document.getElementById('welcomeScreen').classList.remove('hidden');
+        }
+    });
+
+    function sauvegarderProfil() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(profilUtilisateur));
+    }
+
+    function validerPseudo() {
+        const nom = document.getElementById('inputMonPseudo').value.trim();
+        const err = document.getElementById('erreurAuth');
+        if (!nom) {
+            err.innerText = "Veuillez saisir votre nom.";
+            return;
+        }
+        profilUtilisateur.pseudo = nom;
+        sauvegarderProfil();
+        demarrerApplication();
+    }
+
+    async function changerMonNom() {
+        const nouveauNom = prompt("Modifier votre nom d'utilisateur :", profilUtilisateur.pseudo);
+        if (nouveauNom && nouveauNom.trim() && nouveauNom.trim() !== profilUtilisateur.pseudo) {
+            profilUtilisateur.pseudo = nouveauNom.trim();
+            for (const contact of profilUtilisateur.contacts) {
+                contact.canal = await genererCanalDirect(profilUtilisateur.pseudo, contact.nom);
+            }
+            sauvegarderProfil();
+            document.getElementById('affichePseudo').innerText = profilUtilisateur.pseudo;
+            if (document.getElementById('settingsPseudoDisplay')) {
+                document.getElementById('settingsPseudoDisplay').innerText = profilUtilisateur.pseudo;
+            }
+            demarrerEcouteTousCanaux();
+            if (canalOuvert) {
+                retourListeDiscussions();
+            } else if (sectionActive === 'messages') {
+                afficherListeDiscussions();
+            }
+        }
+    }
+
+    function demarrerApplication() {
+        document.getElementById('welcomeScreen').classList.add('hidden');
+        document.getElementById('appScreen').classList.remove('hidden');
+        document.getElementById('affichePseudo').innerText = profilUtilisateur.pseudo;
+
+        demarrerEcouteTousCanaux();
+        changerSection('messages');
+    }
+
+    // ================= NAVIGATION SUPÉRIEURE =================
+    function changerSection(section) {
+        sectionActive = section;
+        document.getElementById('navBtnMessages').classList.toggle('active', section === 'messages');
+        document.getElementById('navBtnLearn').classList.toggle('active', section === 'learn');
+        document.getElementById('navBtnSettings').classList.toggle('active', section === 'settings');
+
+        document.getElementById('sectionMessages').classList.toggle('hidden', section !== 'messages');
+        document.getElementById('sectionLearn').classList.toggle('hidden', section !== 'learn');
+        document.getElementById('sectionSettings').classList.toggle('hidden', section !== 'settings');
+
+        if (section === 'messages') {
+            if (canalOuvert) {
+                ouvrirDiscussion(canalOuvert);
+            } else {
+                afficherListeDiscussions();
+            }
+        } else if (section === 'learn') {
+            afficherMenuApprentissage();
+        } else if (section === 'settings') {
+            chargerInterfaceReglages();
+        }
+    }
+
+    // ================= GESTION DES DISCUSSIONS (FORMAT MESSAGES) =================
+    function demarrerEcouteTousCanaux() {
+        Object.values(ecouteursSSE).forEach(es => es.close());
+        ecouteursSSE = {};
+
+        profilUtilisateur.contacts.forEach(contact => {
+            const es = new EventSource(`https://ntfy.sh{contact.canal}/sse`);
+            es.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.event === "message") {
+                    const [auteur, morse] = data.message.split("|");
+                    if (!morse) return;
+                    const heure = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                    const msgObj = {
+                        auteur: auteur,
+                        morse: morse,
+                        trad: traduireMorse(morse),
+                        heure: heure
+                    };
+                    contact.messages.push(msgObj);
+                    if (contact.messages.length > 50) contact.messages.shift();
+
+                    if (canalOuvert === contact.canal && sectionActive === 'messages') {
+                        ajouterBulleChat(msgObj);
+                        contact.nonLu = false;
+                    } else {
+                        contact.nonLu = true;
+                    }
+                    sauvegarderProfil();
+                    if (!canalOuvert && sectionActive === 'messages') {
+                        afficherListeDiscussions();
+                    }
+                }
+            };
+            ecouteursSSE[contact.canal] = es;
+        });
+    }
+
+    function afficherListeDiscussions() {
+        canalOuvert = null;
+        document.getElementById('viewThreadList').classList.remove('hidden');
+        document.getElementById('viewConversation').classList.add('hidden');
+
+        const conteneur = document.getElementById('listeDiscussions');
+        conteneur.innerHTML = "";
+
+        if (profilUtilisateur.contacts.length === 0) {
+            conteneur.innerHTML = `<div style="text-align:center; color:#888; padding:25px;">Aucune discussion en cours. Cliquez sur "+ Nouveau message" pour écrire à un contact.</div>`;
+            return;
+        }
+
+        profilUtilisateur.contacts.forEach(contact => {
+            const dernierMsg = contact.messages[contact.messages.length - 1];
+            const apercu = dernierMsg
+                ? `${dernierMsg.auteur} : ${dernierMsg.trad} (${dernierMsg.morse})`
+                : "Nouvelle discussion — Envoyez un signal...";
+            const heure = dernierMsg ? dernierMsg.heure : "";
+            const initiale = contact.nom.charAt(0).toUpperCase();
+
+            const card = document.createElement('div');
+            card.className = 'thread-card';
+            card.onclick = () => ouvrirDiscussion(contact.canal);
+            card.innerHTML = `
+                <div class="avatar-circle">${initiale}</div>
+                <div class="thread-info">
+                    <div class="thread-top">
+                        <span class="thread-name">${contact.nom}</span>
+                        <span class="thread-time">${heure}</span>
+                    </div>
+                    <div class="thread-preview">${apercu}</div>
+                </div>
+                ${contact.nonLu ? '<div class="unread-dot" title="Nouveau message"></div>' : ''}
+            `;
+            conteneur.appendChild(card);
+        });
+    }
+
+    function toggleAjoutContact() {
+        const panel = document.getElementById('panelAjoutContact');
+        panel.classList.toggle('hidden');
+        document.getElementById('nouveauNomContact').value = "";
+        if (!panel.classList.contains('hidden')) {
+            document.getElementById('nouveauNomContact').focus();
+        }
+    }
+
+    async function enregistrerNouveauContact() {
+        const nom = document.getElementById('nouveauNomContact').value.trim();
+        if (!nom) {
+            alert("Veuillez saisir le nom de votre contact.");
+            return;
+        }
+        const canal = await genererCanalDirect(profilUtilisateur.pseudo, nom);
+        if (!profilUtilisateur.contacts.some(c => c.canal === canal)) {
+            profilUtilisateur.contacts.push({ nom: nom, canal: canal, messages: [], nonLu: false });
+            sauvegarderProfil();
+            demarrerEcouteTousCanaux();
+        }
+        toggleAjoutContact();
+        ouvrirDiscussion(canal);
+    }
+
+    function ouvrirDiscussion(canal) {
+        const contact = profilUtilisateur.contacts.find(c => c.canal === canal);
+        if (!contact) return;
+
+        canalOuvert = canal;
+        contact.nonLu = false;
+        sauvegarderProfil();
+
+        document.getElementById('viewThreadList').classList.add('hidden');
+        document.getElementById('viewConversation').classList.remove('hidden');
+        document.getElementById('titreConversationActive').innerText = contact.nom;
+
+        const chat = document.getElementById('chat');
+        chat.innerHTML = `<div class="meta" style="text-align:center;">Discussion avec ${contact.nom}</div>`;
+        contact.messages.forEach(m => ajouterBulleChat(m));
+    }
+
+    function ajouterBulleChat(msg) {
+        const chat = document.getElementById('chat');
+        const estMoi = (msg.auteur.toLowerCase() === profilUtilisateur.pseudo.toLowerCase());
+        const bulle = document.createElement('div');
+        bulle.className = `msg-bubble ${estMoi ? 'msg-me' : 'msg-other'}`;
+        bulle.innerHTML = `
+            <div class="meta">${msg.auteur} • ${msg.heure || ''}</div>
+            <div class="morse-text">${msg.morse}</div>
+            <div class="trad-text">${msg.trad}</div>
+        `;
+        chat.appendChild(bulle);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    function retourListeDiscussions() {
+        afficherListeDiscussions();
+    }
+
+    function supprimerDiscussionActive() {
+        const contact = profilUtilisateur.contacts.find(c => c.canal === canalOuvert);
+        if (!contact) return;
+        if (confirm(`Supprimer la discussion avec "${contact.nom}" ?`)) {
+            profilUtilisateur.contacts = profilUtilisateur.contacts.filter(c => c.canal !== canalOuvert);
+            sauvegarderProfil();
+            demarrerEcouteTousCanaux();
+            afficherListeDiscussions();
+        }
+    }
+
+    function ajouterSymbole(symbole) {
+        champMorse.value += symbole;
+    }
+
+    function effacer() {
+        champMorse.value = "";
+    }
+
+    function traduireMorse(morse) {
+        return morse.trim().split(/ {2,}/).map(mot => 
+            mot.split(" ").filter(s => s !== "").map(symbole => DICO_MORSE[symbole] || "?").join("")
+        ).join(" ");
+    }
+
+    async function envoyerMessage() {
+        const messageMorse = champMorse.value.trim();
+        if (!messageMorse || !canalOuvert) return;
+        await fetch(`https://ntfy.sh{canalOuvert}`, {
+            method: 'POST',
+            body: `${profilUtilisateur.pseudo}|${messageMorse}`
+        });
+        effacer();
+    }
+
+    // ================= TAPETTE TÉLÉGRAPHIQUE & SON =================
+    function jouerSon() {
+        if (!profilUtilisateur.settings.sound) return;
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (oscillator) return;
+        oscillator = audioCtx.createOscillator();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(profilUtilisateur.settings.freq || 600, audioCtx.currentTime);
+        oscillator.connect(audioCtx.destination);
+        oscillator.start();
+    }
+
+    function arreterSon() {
+        if (oscillator) { oscillator.stop(); oscillator.disconnect(); oscillator = null; }
+    }
+
+    function getElementTapette(cible) {
+        if (cible === 'learn') return document.getElementById('tapetteLearn');
+        if (cible === 'preview') return document.getElementById('tapettePreview');
+        return document.getElementById('tapetteMorse');
+    }
+
+    function debutAppui(e, cible) {
+        if (e) e.preventDefault();
+        if (enCoursAppui) return;
+        enCoursAppui = true;
+        cibleAppui = cible;
+        tempsDebut = Date.now();
+        const el = getElementTapette(cible);
+        if (el) el.classList.add('pressed');
+        if (profilUtilisateur.settings.vibrate && navigator.vibrate) {
+            navigator.vibrate(25);
+        }
+        jouerSon();
+    }
+
+    function finAppui(e, cible) {
+        if (e) e.preventDefault();
+        if (!enCoursAppui) return;
+        enCoursAppui = false;
+        arreterSon();
+        const el = getElementTapette(cibleAppui);
+        if (el) el.classList.remove('pressed');
+
+        if (cibleAppui === 'preview') return;
+
+        const duree = Date.now() - tempsDebut;
+        const seuil = profilUtilisateur.settings.threshold || 200;
+        const symbole = (duree < seuil) ? "." : "-";
+        if (cibleAppui === 'learn') {
+            ajouterSymboleLearn(symbole);
+        } else {
+            ajouterSymbole(symbole);
+        }
+    }
+
+    function annulerAppui() {
+        if (!enCoursAppui) return;
+        enCoursAppui = false;
+        arreterSon();
+        document.getElementById('tapetteMorse')?.classList.remove('pressed');
+        document.getElementById('tapetteLearn')?.classList.remove('pressed');
+        document.getElementById('tapettePreview')?.classList.remove('pressed');
+    }
+
+    document.addEventListener('keydown', (e) => {
+        const isInput = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
+        if (e.code === 'Space' && !isInput && !document.getElementById('appScreen').classList.contains('hidden')) {
+            if (sectionActive === 'messages' && canalOuvert) {
+                if (!e.repeat) debutAppui(e, 'chat');
+            } else if (sectionActive === 'learn' && leconEnCours && !document.getElementById('modeTapZone').classList.contains('hidden')) {
+                if (!e.repeat) debutAppui(e, 'learn');
+            }
+        }
+    });
+
+    document.addEventListener('keyup', (e) => {
+        const isInput = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
+        if (e.code === 'Space' && !isInput && enCoursAppui) {
+            finAppui(e, cibleAppui);
+        }
+    });
+
+    // ================= MODULE APPRENTISSAGE (105 NIVEAUX) =================
+    function filtrerChapitre() {
+        chapitreFiltre = document.getElementById('filtreChapitre').value;
+        afficherMenuApprentissage();
+    }
+
+    function lancerNiveauActuel() {
+        const nivActuel = NIVEAUX_APPRENTISSAGE.find(n => n.id === profilUtilisateur.learn.niveauMax) || NIVEAUX_APPRENTISSAGE[0];
+        demarrerLecon(nivActuel);
+    }
+
+    function afficherMenuApprentissage() {
+        leconEnCours = null;
+        document.getElementById('learnLevelsView').classList.remove('hidden');
+        document.getElementById('learnExerciseView').classList.add('hidden');
+        document.getElementById('learnCurrentLvl').innerText = profilUtilisateur.learn.niveauMax;
+        document.getElementById('learnStreak').innerText = profilUtilisateur.learn.streak;
+        document.getElementById('learnXP').innerText = profilUtilisateur.learn.xp;
+
+        const nivCourantObj = NIVEAUX_APPRENTISSAGE.find(n => n.id === profilUtilisateur.learn.niveauMax);
+        const btnCont = document.getElementById('btnContinuerNiveau');
+        if (nivCourantObj) {
+            btnCont.innerText = `▶ CONTINUER : NIVEAU ${nivCourantObj.id} (${nivCourantObj.titre})`;
+        } else {
+            btnCont.innerText = `🏆 PARCOURS TERMINÉ (105/105)`;
+        }
+
+        const grid = document.getElementById('levelsGrid');
+        grid.innerHTML = "";
+
+        const listeAffichee = (chapitreFiltre === 'all')
+            ? NIVEAUX_APPRENTISSAGE
+            : NIVEAUX_APPRENTISSAGE.filter(n => n.chap === parseInt(chapitreFiltre, 10));
+
+        listeAffichee.forEach(niv => {
+            const debloque = niv.id <= profilUtilisateur.learn.niveauMax;
+            const termine = niv.id < profilUtilisateur.learn.niveauMax;
+            const enCours = niv.id === profilUtilisateur.learn.niveauMax;
+
+            const card = document.createElement('div');
+            card.className = `level-card ${termine ? 'completed' : ''} ${enCours ? 'current' : ''} ${debloque ? '' : 'locked'}`;
+            const apercuItems = niv.items.slice(0, 4).join(" • ") + (niv.items.length > 4 ? " ..." : "");
+
+            card.innerHTML = `
+                <div class="level-num">Niveau ${niv.id} • Chap. ${niv.chap}</div>
+                <div class="level-title">${niv.titre}</div>
+                <div class="level-chars">${apercuItems}</div>
+                <div class="level-status">${termine ? '✅ Complété' : (debloque ? '▶ Commencer' : '🔒 Verrouillé')}</div>
+            `;
+            if (debloque) {
+                card.onclick = () => demarrerLecon(niv);
+            }
+            grid.appendChild(card);
+        });
+    }
+
+    function demarrerLecon(niveau) {
+        const questions = [];
+        for (let i = 0; i < 6; i++) {
+            const cible = niveau.items[i % niveau.items.length];
+            const type = (i % 2 === 0) ? 'tap' : 'qcm';
+            questions.push({
+                texte: cible,
+                morse: texteVersMorse(cible),
+                type: type,
+                modeMot: niveau.modeMot,
+                indice: i < 2
+            });
+        }
+        questions.sort(() => Math.random() - 0.5);
+
+        leconEnCours = {
+            niveauId: niveau.id,
+            itemsNiveau: niveau.items,
+            modeMot: niveau.modeMot,
+            questions: questions,
+            index: 0,
+            bonnesReponses: 0
+        };
+
+        document.getElementById('learnLevelsView').classList.add('hidden');
+        document.getElementById('learnExerciseView').classList.remove('hidden');
+        afficherQuestionLecon();
+    }
+
+    function afficherQuestionLecon() {
+        const q = leconEnCours.questions[leconEnCours.index];
+        const total = leconEnCours.questions.length;
+        enAttenteSuivant = false;
+        choixQcmSelectionne = null;
+
+        document.getElementById('lessonProgressBar').style.width = `${(leconEnCours.index / total) * 100}%`;
+        document.getElementById('lessonStepText').innerText = `${leconEnCours.index + 1}/${total}`;
+        document.getElementById('feedbackExo').classList.add('hidden');
+        document.getElementById('btnValiderExo').innerText = "VÉRIFIER";
+
+        const promptEl = document.getElementById('questionPrompt');
+        const targetEl = document.getElementById('targetDisplay');
+        const tapZone = document.getElementById('modeTapZone');
+        const qcmZone = document.getElementById('modeQcmZone');
+
+        if (q.type === 'tap') {
+            promptEl.innerText = q.modeMot ? "Transmettez ce mot/message en morse :" : "Transmettez ce caractère en morse :";
+            targetEl.innerHTML = `${q.texte}${q.indice ? `<span class="hint-code">Indice : ${q.morse}</span>` : ''}`;
+            tapZone.classList.remove('hidden');
+            qcmZone.classList.add('hidden');
+            document.getElementById('learnMorseInput').textContent = "";
+            document.getElementById('learnLiveTrad').innerText = "Aperçu : —";
+            document.getElementById('btnLearnSpaceChar').classList.toggle('hidden', !q.modeMot);
+            document.getElementById('btnLearnSpaceWord').classList.toggle('hidden', !q.texte.includes(" "));
+        } else {
+            promptEl.innerText = q.modeMot ? "Décodez ce message morse :" : "Décodez ce signal morse :";
+            targetEl.innerHTML = q.morse;
+            tapZone.classList.add('hidden');
+            qcmZone.classList.remove('hidden');
+            genererOptionsQcm(q.texte, q.modeMot);
+        }
+    }
+
+    function genererOptionsQcm(bonneReponse, modeMot) {
+        const options = [bonneReponse];
+        let pool = [];
+
+        if (modeMot) {
+            NIVEAUX_APPRENTISSAGE.filter(n => n.modeMot).forEach(n => pool.push(...n.items));
+        } else {
+            pool = Object.values(DICO_MORSE).filter(c => c.length === 1);
+        }
+        pool = [...new Set(pool)];
+
+        while (options.length < 4 && pool.length >= 4) {
+            const alea = pool[Math.floor(Math.random() * pool.length)];
+            if (!options.includes(alea)) options.push(alea);
+        }
+        options.sort(() => Math.random() - 0.5);
+
+        const grid = document.getElementById('qcmOptions');
+        grid.innerHTML = "";
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'qcm-btn';
+            btn.innerText = opt;
+            btn.onclick = () => {
+                if (enAttenteSuivant) return;
+                document.querySelectorAll('.qcm-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                choixQcmSelectionne = opt;
+            };
+            grid.appendChild(btn);
+        });
+    }
+
+    function ajouterSymboleLearn(symbole) {
+        if (enAttenteSuivant) return;
+        const preview = document.getElementById('learnMorseInput');
+        if (preview.textContent.length < 90) {
+            preview.textContent += symbole;
+            const trad = traduireMorse(preview.textContent);
+            document.getElementById('learnLiveTrad').innerText = `Aperçu : ${trad || '—'}`;
+        }
+    }
+
+    function effacerLearn() {
+        if (enAttenteSuivant) return;
+        document.getElementById('learnMorseInput').textContent = "";
+        document.getElementById('learnLiveTrad').innerText = "Aperçu : —";
+    }
+
+    async function ecouterCodeQuestion() {
+        const q = leconEnCours.questions[leconEnCours.index];
+        if (!q) return;
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const mult = profilUtilisateur.settings.playSpeed || 1;
+        const freq = profilUtilisateur.settings.freq || 600;
+
+        for (const symbole of q.morse) {
+            if (symbole === ' ') {
+                await new Promise(r => setTimeout(r, 180 * mult));
+                continue;
+            }
+            const duree = ((symbole === '.') ? 100 : 260) * mult;
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.connect(audioCtx.destination);
+            osc.start();
+            await new Promise(r => setTimeout(r, duree));
+            osc.stop();
+            osc.disconnect();
+            await new Promise(r => setTimeout(r, 85 * mult));
+        }
+    }
+
+    function verifierReponse() {
+        if (enAttenteSuivant) {
+            leconEnCours.index++;
+            if (leconEnCours.index < leconEnCours.questions.length) {
+                afficherQuestionLecon();
+            } else {
+                terminerLecon();
+            }
+            return;
+        }
+
+        const q = leconEnCours.questions[leconEnCours.index];
+        let estCorrect = false;
+
+        if (q.type === 'tap') {
+            const saisie = document.getElementById('learnMorseInput').textContent.trim().replace(/ {2,}/g, '   ');
+            if (!saisie) return;
+            estCorrect = (saisie === q.morse) || (traduireMorse(saisie) === q.texte);
+        } else {
+            if (!choixQcmSelectionne) return;
+            estCorrect = (choixQcmSelectionne === q.texte);
+        }
+
+        const fb = document.getElementById('feedbackExo');
+        fb.classList.remove('hidden', 'feedback-ok', 'feedback-ko');
+
+        if (estCorrect) {
+            leconEnCours.bonnesReponses++;
+            profilUtilisateur.learn.xp += 10;
+            profilUtilisateur.learn.streak++;
+            fb.classList.add('feedback-ok');
+            fb.innerText = `Bravo ! ${q.texte} = ${q.morse} (+10 XP)`;
+        } else {
+            profilUtilisateur.learn.streak = 0;
+            fb.classList.add('feedback-ko');
+            fb.innerText = `Raté ! La bonne réponse était : ${q.texte} (${q.morse})`;
+        }
+
+        sauvegarderProfil();
+        enAttenteSuivant = true;
+        document.getElementById('btnValiderExo').innerText = "CONTINUER →";
+    }
+
+    function terminerLecon() {
+        document.getElementById('lessonProgressBar').style.width = "100%";
+        const reussi = leconEnCours.bonnesReponses >= 4;
+        if (reussi && leconEnCours.niveauId === profilUtilisateur.learn.niveauMax && profilUtilisateur.learn.niveauMax < NIVEAUX_APPRENTISSAGE.length) {
+            profilUtilisateur.learn.niveauMax++;
+        }
+        sauvegarderProfil();
+
+        alert(reussi
+            ? `Niveau ${leconEnCours.niveauId} réussi ! Score : ${leconEnCours.bonnesReponses}/${leconEnCours.questions.length}. Niveau suivant débloqué !`
+            : `Score : ${leconEnCours.bonnesReponses}/${leconEnCours.questions.length}. Il faut au moins 4/6 pour débloquer le niveau suivant.`
+        );
+        afficherMenuApprentissage();
+    }
+
+    function quitterLecon() {
+        if (confirm("Quitter la leçon en cours ?")) {
+            afficherMenuApprentissage();
+        }
+    }
+
+    // ================= GESTION DES RÉGLAGES & PERSONNALISATION =================
+    function appliquerReglagesVisuels() {
+        const s = profilUtilisateur.settings || DEFAULT_SETTINGS;
+        const root = document.documentElement;
+        root.style.setProperty('--accent', s.accent);
+        root.style.setProperty('--bg-body', s.bgBody);
+        root.style.setProperty('--bg-container', s.bgContainer);
+        root.style.setProperty('--bg-card', s.bgCard);
+        root.style.setProperty('--bg-bubble-me', s.bgBubbleMe);
+        root.style.setProperty('--key-lever', s.keyLever);
+        root.style.setProperty('--key-knob', s.keyKnob);
+        root.style.setProperty('--key-led', s.keyLed);
+        root.style.setProperty('--key-base', s.keyBase);
+    }
+
+    function chargerInterfaceReglages() {
+        const s = profilUtilisateur.settings;
+        document.getElementById('cfgAccent').value = s.accent;
+        document.getElementById('cfgBgBody').value = s.bgBody;
+        document.getElementById('cfgBgContainer').value = s.bgContainer;
+        document.getElementById('cfgBgBubbleMe').value = s.bgBubbleMe;
+
+        document.getElementById('cfgKeyLever').value = s.keyLever;
+        document.getElementById('cfgKeyKnob').value = s.keyKnob;
+        document.getElementById('cfgKeyLed').value = s.keyLed;
+        document.getElementById('cfgKeyBase').value = s.keyBase;
+
+        document.getElementById('cfgSound').checked = s.sound;
+        document.getElementById('cfgVibrate').checked = s.vibrate;
+        document.getElementById('cfgFreq').value = s.freq;
+        document.getElementById('valFreq').innerText = s.freq;
+        document.getElementById('cfgThreshold').value = s.threshold;
+        document.getElementById('valThreshold').innerText = s.threshold;
+        document.getElementById('cfgPlaySpeed').value = s.playSpeed;
+
+        document.getElementById('settingsPseudoDisplay').innerText = profilUtilisateur.pseudo;
+    }
+
+    function majReglageCouleur(cle, valeur) {
+        profilUtilisateur.settings[cle] = valeur;
+        if (cle === 'bgContainer') {
+            profilUtilisateur.settings.bgCard = valeur;
+        }
+        appliquerReglagesVisuels();
+        sauvegarderProfil();
+    }
+
+    function majReglageOption(cle, valeur) {
+        profilUtilisateur.settings[cle] = valeur;
+        if (cle === 'freq') document.getElementById('valFreq').innerText = valeur;
+        if (cle === 'threshold') document.getElementById('valThreshold').innerText = valeur;
+        sauvegarderProfil();
+    }
+
+    function appliquerThemePreset(nomTheme) {
+        const themes = {
+            matrix: {
+                accent: '#00ff41', bgBody: '#121212', bgContainer: '#1e1e1e', bgCard: '#141414',
+                bgBubbleMe: '#0f3818', keyLever: '#ffd700', keyKnob: '#111111', keyLed: '#00ff41', keyBase: '#444444'
+            },
+            gold: {
+                accent: '#ffd700', bgBody: '#1a110a', bgContainer: '#2b1b10', bgCard: '#1f130b',
+                bgBubbleMe: '#422a14', keyLever: '#ffd700', keyKnob: '#141414', keyLed: '#ffae00', keyBase: '#5c3419'
+            },
+            cyber: {
+                accent: '#00e5ff', bgBody: '#0b1320', bgContainer: '#132036', bgCard: '#0e1829',
+                bgBubbleMe: '#0e364f', keyLever: '#00e5ff', keyKnob: '#09111e', keyLed: '#ff007f', keyBase: '#2a3d5c'
+            },
+            amber: {
+                accent: '#ff9d00', bgBody: '#140e07', bgContainer: '#21170c', bgCard: '#191108',
+                bgBubbleMe: '#3b240b', keyLever: '#d4af37', keyKnob: '#1a1108', keyLed: '#ff5500', keyBase: '#4a3520'
+            }
+        };
+        if (themes[nomTheme]) {
+            profilUtilisateur.settings = { ...profilUtilisateur.settings, ...themes[nomTheme] };
+            appliquerReglagesVisuels();
+            chargerInterfaceReglages();
+            sauvegarderProfil();
+        }
+    }
+
+    function reinitialiserProgression() {
+        if (confirm("Voulez-vous remettre vos 105 niveaux, votre XP et votre série à zéro ?")) {
+            profilUtilisateur.learn = { niveauMax: 1, xp: 0, streak: 0 };
+            sauvegarderProfil();
+            alert("Progression d'apprentissage réinitialisée au Niveau 1.");
+        }
+    }
+
+    function toutEffacerApp() {
+        if (confirm("Attention : cela supprimera toutes vos discussions, vos réglages et votre progression. Continuer ?")) {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem('morse_messages_app_v5');
+            localStorage.removeItem('morse_messages_app_v4');
+            location.reload();
+        }
+    }
+</script>
+</body>
+</html>
+
