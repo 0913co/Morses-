@@ -1,1106 +1,996 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Messages en morse">
+    <title>Messages en morse</title>
+    <link id="appleIcon" rel="apple-touch-icon" sizes="180x180">
+    <link id="favIcon" rel="icon" type="image/png">
+    <style>
+        :root {
+            --bg-main: #2c1e16;
+            --bg-header: #1f140e;
+            --card-bg: #3d2b20;
+            --accent-color: #d4af37;
+            --text-main: #f5efe6;
+            --btn-text: #1f140e;
+            --success: #4caf50;
+            --error: #e53935;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex; flex-direction: column; min-height: 100vh;
+            transition: background-color 0.25s, color 0.25s;
+        }
+
+        /* Barre supérieure façon iOS + Menu exact : Discussion | Apprentissage | Réglages */
+        header {
+            background: var(--bg-header);
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            flex-wrap: wrap;
+        }
+        .brand-box { display: flex; align-items: center; gap: 10px; }
+        .brand-box img { width: 36px; height: 36px; border-radius: 8px; border: 1px solid #d4af37; }
+        h1 { margin: 0; font-size: 1.15rem; color: var(--accent-color); letter-spacing: 0.5px; }
+
+        .xp-widget {
+            background: rgba(0,0,0,0.45);
+            border: 1px solid var(--accent-color);
+            border-radius: 20px;
+            padding: 5px 12px;
+            display: flex; align-items: center; gap: 8px;
+            font-size: 0.82rem; font-weight: bold;
+        }
+        .xp-bar-wrap {
+            width: 80px; height: 7px; background: rgba(255,255,255,0.15);
+            border-radius: 10px; overflow: hidden;
+        }
+        .xp-bar-fill { height: 100%; background: var(--accent-color); width: 0%; transition: width 0.4s ease; }
+
+        nav {
+            display: flex; justify-content: center; gap: 8px;
+            padding: 8px 15px; background: var(--bg-header);
+            border-bottom: 2px solid var(--accent-color);
+        }
+        nav button {
+            flex: 1; max-width: 220px; padding: 10px 12px;
+            border: 1px solid var(--accent-color); background: transparent;
+            color: var(--accent-color); border-radius: 10px; font-weight: bold;
+            font-size: 0.92rem; cursor: pointer; transition: 0.2s;
+        }
+        nav button.active { background: var(--accent-color); color: var(--btn-text); }
+
+        /* Conteneur principal */
+        .container {
+            max-width: 1200px; width: 100%; margin: 0 auto; padding: 15px; flex: 1;
+        }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--accent-color);
+            border-radius: 14px; padding: 16px; margin-bottom: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        /* Layout avec Tableau Morse à côté */
+        .split-layout {
+            display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-start;
+        }
+        .left-main { flex: 1 1 560px; min-width: 0; }
+        .right-table { flex: 1 1 320px; max-width: 400px; position: sticky; top: 15px; }
+        @media (max-width: 920px) { .right-table { max-width: 100%; position: static; } }
+
+        /* Tableau des contacts façon Apple Messages */
+        .contacts-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+        }
+        .contact-list {
+            display: flex; flex-direction: column;
+            border: 1px solid var(--accent-color); border-radius: 12px;
+            overflow: hidden; background: rgba(0,0,0,0.25);
+        }
+        .contact-row {
+            display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.1); cursor: pointer;
+            transition: background 0.15s;
+        }
+        .contact-row:last-child { border-bottom: none; }
+        .contact-row:active, .contact-row:hover { background: rgba(255,255,255,0.08); }
+        .contact-avatar {
+            width: 46px; height: 46px; border-radius: 50%;
+            background: var(--accent-color); color: var(--btn-text);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 1.2rem; flex-shrink: 0;
+        }
+        .contact-info { flex: 1; min-width: 0; }
+        .contact-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
+        .contact-name { font-weight: bold; font-size: 1.05rem; }
+        .contact-time { font-size: 0.78rem; opacity: 0.7; }
+        .contact-preview { font-size: 0.88rem; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Vue conversation ouverte */
+        .chat-nav-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding-bottom: 10px; margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+        .btn-back {
+            background: transparent; border: none; color: var(--accent-color);
+            font-size: 1rem; font-weight: bold; cursor: pointer; padding: 4px 8px;
+        }
+        .chat-box {
+            height: 340px; overflow-y: auto; background: rgba(0,0,0,0.35);
+            border: 1px solid var(--accent-color); border-radius: 12px;
+            padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 10px;
+        }
+        .msg-bubble {
+            max-width: 82%; padding: 10px 14px; border-radius: 16px;
+            background: rgba(255,255,255,0.14); align-self: flex-start;
+        }
+        .msg-bubble.mine {
+            background: var(--accent-color); color: var(--btn-text); align-self: flex-end;
+        }
+        .msg-meta { font-size: 0.72rem; opacity: 0.8; margin-bottom: 3px; }
+        .msg-text { font-size: 1rem; word-break: break-word; margin-bottom: 6px; }
+        .msg-listen-btn {
+            background: rgba(0,0,0,0.28); color: inherit; border: 1px solid currentColor;
+            border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: bold;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+        }
+
+        /* Tableau Morse permanent */
+        .dict-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+            max-height: 68vh; overflow-y: auto; padding-right: 4px;
+        }
+        .dict-item {
+            background: rgba(0,0,0,0.35); border: 1px solid var(--accent-color);
+            border-radius: 8px; padding: 7px 4px; text-align: center; cursor: pointer;
+        }
+        .dict-item:active { background: var(--accent-color); color: var(--btn-text); }
+        .dict-char { font-weight: bold; font-size: 1.05rem; color: var(--accent-color); }
+        .dict-code { font-family: monospace; font-size: 0.85rem; margin-top: 2px; }
+
+        /* Apprentissage (200 Leçons + Traducteur) */
+        .lesson-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
+        .badge { background: var(--accent-color); color: var(--btn-text); padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; white-space: nowrap; }
+        .target-box {
+            background: rgba(0,0,0,0.35); border: 1px solid var(--accent-color);
+            border-radius: 10px; padding: 16px; text-align: center; margin: 10px 0;
+        }
+        .target-text { font-size: 1.6rem; font-weight: bold; color: var(--text-main); letter-spacing: 2px; word-break: break-word; }
+        .hint-morse { font-family: monospace; font-size: 1.2rem; color: var(--accent-color); margin-top: 6px; letter-spacing: 3px; }
+        .user-input-display {
+            min-height: 50px; background: rgba(0,0,0,0.45); border-radius: 8px;
+            padding: 10px; font-family: monospace; font-size: 1.35rem;
+            color: var(--text-main); text-align: center; letter-spacing: 3px;
+            border: 1px dashed var(--accent-color); margin-bottom: 12px; word-break: break-all;
+        }
+        .controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .btn-morse {
+            padding: 18px; font-size: 1.3rem; font-weight: bold;
+            background: rgba(0,0,0,0.5); color: var(--accent-color);
+            border: 2px solid var(--accent-color); border-radius: 12px;
+            cursor: pointer; user-select: none; box-shadow: 0 4px 0 rgba(0,0,0,0.6);
+        }
+        .btn-morse:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; background: var(--accent-color); color: var(--btn-text); }
+        .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-action {
+            flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
+            font-weight: bold; cursor: pointer; font-size: 0.9rem;
+        }
+        .btn-space { background: rgba(255,255,255,0.15); color: var(--text-main); }
+        .btn-clear { background: #8b2626; color: #fff; }
+        .btn-check { background: var(--accent-color); color: var(--btn-text); }
+        .btn-sound { background: #26547c; color: #fff; }
+        .feedback { text-align: center; font-weight: bold; margin-top: 10px; min-height: 22px; font-size: 1rem; }
+
+        select, textarea, input[type="text"] {
+            width: 100%; padding: 11px; border-radius: 10px;
+            background: rgba(0,0,0,0.4); color: var(--text-main);
+            border: 1px solid var(--accent-color); font-size: 0.95rem; margin-bottom: 10px;
+        }
+
+        /* Réglages & Récompenses XP */
+        .rewards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; margin-bottom: 15px; }
+        .reward-card {
+            border: 1px solid var(--accent-color); border-radius: 10px; padding: 10px;
+            text-align: center; background: rgba(0,0,0,0.3); cursor: pointer;
+        }
+        .reward-card.locked { opacity: 0.45; cursor: not-allowed; border-style: dashed; }
+        .color-swatch { width: 100%; height: 22px; border-radius: 6px; margin-bottom: 6px; border: 1px solid #fff; }
+        .color-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        input[type="color"] { width: 52px; height: 34px; border: none; border-radius: 6px; background: transparent; cursor: pointer; }
+        .tapette-locked {
+            display: flex; align-items: center; gap: 12px;
+            background: #2b180d; border: 1px solid #d4af37;
+            padding: 12px; border-radius: 10px; margin-top: 12px;
+        }
+        .toast-xp {
+            position: fixed; bottom: 20px; right: 20px; background: var(--accent-color);
+            color: var(--btn-text); padding: 12px 18px; border-radius: 12px;
+            font-weight: bold; box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            display: none; z-index: 999;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand-box">
+        <img id="headerTapetteImg" alt="Tapette Morse">
+        <h1>Messages en morse</h1>
+    </div>
+    <div class="xp-widget" title="1 nouvelle couleur débloquée tous les 300 XP">
+        <span id="xpLabel">0 XP</span>
+        <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xpBarFill"></div></div>
+        <span id="nextRewardLabel">Palier 300</span>
+    </div>
+</header>
+
+<!-- MENU EN HAUT EXACT : DISCUSSION | APPRENTISSAGE | RÉGLAGES -->
+<nav>
+    <button id="tab-discussion" class="active" onclick="switchTab('discussion')">💬 Discussion</button>
+    <button id="tab-apprentissage" onclick="switchTab('apprentissage')">📚 Apprentissage</button>
+    <button id="tab-reglages" onclick="switchTab('reglages')">⚙️ Réglages</button>
+</nav>
+
+<div class="container">
+
+    <!-- 1. ONGLET DISCUSSION (Page d'accueil avec Tableau des contacts façon Messages) -->
+    <div id="sec-discussion" class="section active">
+        
+        <!-- VUE A : LISTE DE TOUS LES CONTACTS -->
+        <div id="view-contacts-list">
+            <div class="card">
+                <div class="contacts-header">
+                    <h2 style="margin:0; font-size:1.3rem; color:var(--accent-color);">Messages</h2>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn-action btn-sound" style="padding:8px 12px;" onclick="fetchRemoteMessages()">🔄 Actualiser</button>
+                        <button class="btn-action btn-check" style="padding:8px 14px;" onclick="promptNewContact()">✏️ Nouveau</button>
+                    </div>
+                </div>
+
+                <div id="setupUserBanner" style="background:rgba(0,0,0,0.35); padding:12px; border-radius:10px; margin-bottom:12px; border:1px dashed var(--accent-color);">
+                    <label style="font-size:0.85rem; font-weight:bold; display:block; margin-bottom:4px;">👤 Ton nom d'utilisateur (pour recevoir et envoyer des messages) :</label>
+                    <div style="display:flex; gap:8px;">
+                        <input type="text" id="myUsernameInput" placeholder="Entre ton nom d'utilisateur..." style="margin:0; flex:1;" onchange="saveMyUsername()">
+                        <button class="btn-action btn-check" style="flex:0 0 90px;" onclick="saveMyUsername()">OK</button>
+                    </div>
+                </div>
+
+                <!-- Tableau de tous les contacts -->
+                <div class="contact-list" id="contactsTable"></div>
+            </div>
+        </div>
+
+        <!-- VUE B : CONVERSATION OUVERTE + TABLEAU MORSE À CÔTÉ -->
+        <div id="view-conversation" style="display:none;">
+            <div class="split-layout">
+                <div class="left-main">
+                    <div class="card" style="margin-bottom:0;">
+                        <div class="chat-nav-bar">
+                            <button class="btn-back" onclick="closeConversation()">‹ Contacts</button>
+                            <strong id="activePeerTitle" style="font-size:1.1rem; color:var(--accent-color);">Contact</strong>
+                            <button class="btn-action btn-sound" style="flex:0 0 auto; padding:5px 10px; font-size:0.8rem;" onclick="fetchRemoteMessages()">🔄</button>
+                        </div>
+
+                        <div class="chat-box" id="chatBox"></div>
+
+                        <div style="display:flex; gap:8px;">
+                            <input type="text" id="chatInput" placeholder="Message..." style="margin:0; flex:1;" onkeypress="if(event.key==='Enter') sendChatMessage()">
+                            <button class="btn-action btn-check" style="flex:0 0 105px;" onclick="sendChatMessage()">Envoyer</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tableau Morse permanent à côté de la discussion -->
+                <aside class="right-table">
+                    <div class="card" style="margin-bottom:0;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <strong style="color:var(--accent-color);">📖 Tableau Morse</strong>
+                            <span style="font-size:0.75rem; opacity:0.8;">Touche = Son + Écrire</span>
+                        </div>
+                        <div class="dict-grid" id="dictGridChat"></div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 2. ONGLET APPRENTISSAGE (200 Leçons + Traducteur + Tableau Morse à côté) -->
+    <div id="sec-apprentissage" class="section">
+        <div class="split-layout">
+            <div class="left-main">
+                <!-- Carte des 200 Leçons -->
+                <div class="card">
+                    <div class="lesson-header">
+                        <select id="lessonSelect" onchange="loadLesson(this.value)" style="margin:0; flex:1;"></select>
+                        <span class="badge" id="lessonProgress">1 / 200</span>
+                    </div>
+                    <p id="lessonDesc" style="opacity:0.9; margin: 5px 0; font-size:0.95rem;"></p>
+                    
+                    <div class="target-box">
+                        <div class="target-text" id="targetText">A</div>
+                        <div class="hint-morse" id="hintMorse">.-</div>
+                    </div>
+
+                    <div class="user-input-display" id="userDisplay"></div>
+
+                    <div class="controls-grid">
+                        <button class="btn-morse" onclick="addSymbol('.')">• COURT (.)</button>
+                        <button class="btn-morse" onclick="addSymbol('-')">— LONG (-)</button>
+                    </div>
+
+                    <div class="action-row">
+                        <button class="btn-action btn-space" onclick="addSymbol(' ')">␣ Espace lettre</button>
+                        <button class="btn-action btn-space" onclick="addSymbol(' / ')">/ Espace mot</button>
+                        <button class="btn-action btn-clear" onclick="clearInput()">⌫ Effacer</button>
+                    </div>
+                    <div class="action-row" style="margin-top: 8px;">
+                        <button class="btn-action btn-sound" onclick="playTargetMorse()">🔊 Écouter</button>
+                        <button class="btn-action btn-sound" onclick="toggleHint()">👁️ Aide</button>
+                        <button class="btn-action btn-check" onclick="checkAnswer()">✅ Valider (+30 XP)</button>
+                    </div>
+
+                    <div class="feedback" id="feedback"></div>
+                </div>
+
+                <!-- Carte Traducteur rapide -->
+                <div class="card">
+                    <h3 style="margin-top:0; color:var(--accent-color);">🔄 Traducteur instantané</h3>
+                    <textarea id="txtToMorse" rows="2" placeholder="Texte vers Morse..." oninput="translateToMorse()"></textarea>
+                    <div class="user-input-display" id="morseOutput" style="font-size:1.1rem;"></div>
+                    <button class="btn-action btn-sound" style="width:100%; margin-bottom:12px;" onclick="playCustomMorse()">🔊 Écouter le morse</button>
+
+                    <textarea id="morseToTxt" rows="2" placeholder="Morse vers Texte (ex: ... --- ...)" oninput="translateToText()"></textarea>
+                    <div class="user-input-display" id="textOutput" style="font-size:1.1rem; font-family:sans-serif; margin-bottom:0;"></div>
+                </div>
+            </div>
+
+            <!-- Tableau Morse permanent à côté de l'apprentissage -->
+            <aside class="right-table">
+                <div class="card" style="margin-bottom:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong style="color:var(--accent-color);">📖 Tableau Morse</strong>
+                        <span style="font-size:0.75rem; opacity:0.8;">Touche = Écouter</span>
+                    </div>
+                    <div class="dict-grid" id="dictGridLearn"></div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- 3. ONGLET RÉGLAGES (Couleurs + Récompenses 300 XP + Tapette verrouillée) -->
+    <div id="sec-reglages" class="section">
+        <div class="card" style="max-width:760px; margin:0 auto;">
+            <h3 style="margin-top:0; color:var(--accent-color);">🏆 Récompenses de couleurs (1 thème tous les 300 XP)</h3>
+            <p style="font-size:0.85rem; opacity:0.85;">Gagne des XP dans Apprentissage ou en discutant pour débloquer de nouvelles couleurs :</p>
+            <div class="rewards-grid" id="rewardsGrid"></div>
+
+            <h3 style="margin-top:15px; color:var(--accent-color);">🎨 Réglages manuels des couleurs</h3>
+            <div class="color-row">
+                <span>Arrière-plan général</span>
+                <input type="color" id="colBgMain" value="#2c1e16" oninput="updateColors()">
+            </div>
+            <div class="color-row">
+                <span>Barre du haut et onglets</span>
+                <input type="color" id="colBgHeader" value="#1f140e" oninput="updateColors()">
+            </div>
+            <div class="color-row">
+                <span>Fond des encadrés (cartes)</span>
+                <input type="color" id="colCardBg" value="#3d2b20" oninput="updateColors()">
+            </div>
+            <div class="color-row">
+                <span>Couleur principale (boutons, bordures)</span>
+                <input type="color" id="colAccent" value="#d4af37" oninput="updateColors()">
+            </div>
+            <div class="color-row">
+                <span>Couleur du texte</span>
+                <input type="color" id="colText" value="#f5efe6" oninput="updateColors()">
+            </div>
+            <div class="color-row" style="border-bottom:none;">
+                <span>Texte sur les boutons actifs</span>
+                <input type="color" id="colBtnText" value="#1f140e" oninput="updateColors()">
+            </div>
+
+            <button class="btn-action btn-space" style="width:100%; margin-top:10px;" onclick="resetColors()">↺ Réinitialiser les couleurs d'origine</button>
+
+            <div class="tapette-locked">
+                <img id="settingsTapettePreview" style="width:52px; height:52px; border-radius:10px; border:1px solid #d4af37;" alt="Tapette verrouillée">
+                <div>
+                    <strong style="color:#d4af37; display:block;">🔒 Tapette Morse verrouillée</strong>
+                    <span style="font-size:0.83rem; color:#f3e5ab;">Couleurs fixes : Noir, doré et bois marron foncé traité.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="toast-xp" id="toastXp"></div>
+
 <script>
-    const DICO_MORSE = {
-        ".-":"A", "-...":"B", "-.-.":"C", "-..":"D", ".":"E", "..-.":"F", "--.":"G", "....":"H", "..":"I",
-        ".---":"J", "-.-":"K", ".-..":"L", "--":"M", "-.":"N", "---":"O", ".--.":"P", "--.-":"Q", ".-.":"R",
-        "...":"S", "-":"T", "..-":"U", "...-":"V", ".--":"W", "-..-":"X", "-.--":"Y", "--..":"Z",
-        "-----":"0", ".----":"1", "..---":"2", "...--":"3", "....-":"4", ".....":"5", "-....":"6", "--...":"7", "---..":"8", "----.":"9",
-        ".-.-.-":".", "--..--":",", "..--..":"?", ".----.":"'", "-.-.--":"!", "-..-.":"/",
-        "-.--.":"(", "-.--.-":")", ".-...":"&", "---...":":", "-.-.-.":";", "-...-":"=",
-        ".-.-.":"+", "-....-":"-", "..--.-":"_", ".-..-.":'"', "...-..-":"\$", ".--.-.":"@",
-        "..-..":"É", ".--.-":"À", "---.":"Ö", "..--":"Ü", "--.--":"Ñ"
+// 1. Tapette verrouillée (Noir, doré et bois marron foncé traité)
+(function genererTapetteFixe() {
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 180; canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+
+        const woodGrad = ctx.createLinearGradient(0, 0, 180, 180);
+        woodGrad.addColorStop(0, '#3b2313');
+        woodGrad.addColorStop(0.5, '#29170b');
+        woodGrad.addColorStop(1, '#1c0f06');
+        ctx.fillStyle = woodGrad;
+        ctx.fillRect(0, 0, 180, 180);
+
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.lineWidth = 3;
+        for (let i = 10; i < 180; i += 16) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 180); ctx.stroke();
+        }
+
+        ctx.fillStyle = '#d4af37';
+        ctx.fillRect(32, 118, 116, 18);
+        ctx.fillStyle = '#111111';
+        ctx.fillRect(46, 96, 88, 22);
+
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(34, 84); ctx.lineTo(136, 84); ctx.stroke();
+        ctx.fillStyle = '#111111';
+        ctx.beginPath(); ctx.arc(34, 84, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        const dataUrl = canvas.toDataURL('image/png');
+        document.getElementById('appleIcon').href = dataUrl;
+        document.getElementById('favIcon').href = dataUrl;
+        document.getElementById('headerTapetteImg').src = dataUrl;
+        document.getElementById('settingsTapettePreview').src = dataUrl;
+    } catch (e) { console.error(e); }
+})();
+
+// 2. Système XP & Récompenses tous les 300 XP
+let userXP = parseInt(localStorage.getItem('morseUserXP') || '0');
+const REWARD_THEMES = [
+    { xp: 0, name: "Bois & Or (Défaut)", bgMain: '#2c1e16', bgHeader: '#1f140e', cardBg: '#3d2b20', accent: '#d4af37', text: '#f5efe6', btnText: '#1f140e' },
+    { xp: 300, name: "Émeraude Impérial", bgMain: '#0f291e', bgHeader: '#091a13', cardBg: '#163b2b', accent: '#34d399', text: '#ecfdf5', btnText: '#064e3b' },
+    { xp: 600, name: "Bleu Abysse", bgMain: '#0f172a', bgHeader: '#090d16', cardBg: '#1e293b', accent: '#38bdf8', text: '#f0f9ff', btnText: '#0c4a6e' },
+    { xp: 900, name: "Rouge Rubis", bgMain: '#2b0f14', bgHeader: '#1a080b', cardBg: '#42161e', accent: '#fb7185', text: '#fff1f2', btnText: '#4c0519' },
+    { xp: 1200, name: "Violet Royal", bgMain: '#1e1035', bgHeader: '#120921', cardBg: '#2e1a4f', accent: '#c084fc', text: '#faf5ff', btnText: '#3b0764' },
+    { xp: 1500, name: "Cuivre & Acier", bgMain: '#1c1917', bgHeader: '#0c0a09', cardBg: '#292524', accent: '#fb923c', text: '#fafaf9', btnText: '#431407' }
+];
+
+function addXP(amount, reason) {
+    const oldLevel = Math.floor(userXP / 300);
+    userXP += amount;
+    localStorage.setItem('morseUserXP', userXP);
+    const newLevel = Math.floor(userXP / 300);
+    updateXPUI();
+
+    const toast = document.getElementById('toastXp');
+    toast.textContent = newLevel > oldLevel
+        ? `🎉 +${amount} XP ! Nouvelle couleur débloquée dans Réglages !`
+        : `⭐ +${amount} XP (${reason})`;
+    toast.style.display = 'block';
+    setTimeout(() => { toast.style.display = 'none'; }, 3200);
+}
+
+function updateXPUI() {
+    document.getElementById('xpLabel').textContent = `${userXP} XP`;
+    const progressInTier = userXP % 300;
+    const nextTier = (Math.floor(userXP / 300) + 1) * 300;
+    document.getElementById('xpBarFill').style.width = `${(progressInTier / 300) * 100}%`;
+    document.getElementById('nextRewardLabel').textContent = `Palier ${nextTier}`;
+    renderRewards();
+}
+
+function renderRewards() {
+    const grid = document.getElementById('rewardsGrid');
+    grid.innerHTML = '';
+    REWARD_THEMES.forEach(theme => {
+        const unlocked = userXP >= theme.xp;
+        const div = document.createElement('div');
+        div.className = 'reward-card' + (unlocked ? '' : ' locked');
+        div.innerHTML = `
+            <div class="color-swatch" style="background: linear-gradient(90deg, ${theme.bgMain} 50%, ${theme.accent} 50%);"></div>
+            <strong style="font-size:0.85rem; display:block;">${theme.name}</strong>
+            <span style="font-size:0.75rem;">${unlocked ? '✅ Débloqué' : '🔒 ' + theme.xp + ' XP'}</span>
+        `;
+        if (unlocked) {
+            div.onclick = () => {
+                localStorage.setItem('morseCustomColors', JSON.stringify(theme));
+                applyColors(theme);
+            };
+        }
+        grid.appendChild(div);
+    });
+}
+
+// 3. Dictionnaire Morse & 200 Leçons
+const MORSE = {
+    'A':'.-', 'B':'-...', 'C':'-.-.', 'D':'-..', 'E':'.', 'F':'..-.',
+    'G':'--.', 'H':'....', 'I':'..', 'J':'.---', 'K':'-.-', 'L':'.-..',
+    'M':'--', 'N':'-.', 'O':'---', 'P':'.--.', 'Q':'--.-', 'R':'.-.',
+    'S':'...', 'T':'-', 'U':'..-', 'V':'...-', 'W':'.--', 'X':'-..-',
+    'Y':'-.--', 'Z':'--..',
+    '0':'-----', '1':'.----', '2':'..---', '3':'...--', '4':'....-',
+    '5':'.....', '6':'-....', '7':'--...', '8':'---..', '9':'----.',
+    '.':'.-.-.-', ',':'--..--', '?':'..--..', '!':'-.-.--', "'":'.----.', '-':'-....-'
+};
+const REVERSE_MORSE = Object.fromEntries(Object.entries(MORSE).map(([k, v]) => [v, k]));
+
+const LESSONS = [];
+Object.keys(MORSE).slice(0, 26).forEach((letter, idx) => {
+    LESSONS.push({ title: `Leçon ${idx + 1} : Lettre ${letter}`, desc: `Code la lettre "${letter}".`, target: letter, showHintByDefault: true });
+});
+Object.keys(MORSE).slice(26, 36).forEach((num, idx) => {
+    LESSONS.push({ title: `Leçon ${27 + idx} : Chiffre ${num}`, desc: `Code le chiffre "${num}".`, target: num, showHintByDefault: true });
+});
+Object.keys(MORSE).slice(36, 42).forEach((punct, idx) => {
+    LESSONS.push({ title: `Leçon ${37 + idx} : Symbole "${punct}"`, desc: `Code le signe "${punct}".`, target: punct, showHintByDefault: true });
+});
+const WORDS = [
+    "SOS", "OUI", "NON", "MER", "AIR", "FEU", "EAU", "SOL", "SUD", "NORD",
+    "EST", "OUEST", "CODE", "PORT", "VENT", "LUNE", "NUIT", "JOUR", "AIDE", "STOP",
+    "VITE", "LENT", "FORT", "BASE", "ZONE", "TOUR", "ONDE", "ECHO", "RADIO", "PHARE",
+    "NAVIRE", "ANCRE", "VOILE", "CAP", "CARTE", "ROUTE", "PISTE", "SIGNAL", "MORSE", "POSTE",
+    "APPEL", "RECU", "FIN", "DEBUT", "ALERTE", "DANGER", "CALME", "ORAGE", "PLUIE", "SOLEIL",
+    "ETOILE", "TEMPS", "HEURE", "MATIN", "SOIR", "EQUIPE", "CHEF", "VICTOIRE"
+];
+WORDS.forEach((word, idx) => {
+    LESSONS.push({ title: `Leçon ${43 + idx} : Mot "${word}"`, desc: `Crypte le mot (espace entre chaque lettre).`, target: word, showHintByDefault: true });
+});
+const PHRASES = [
+    "BONJOUR A TOUS", "MESSAGE RECU", "TOUT VA BIEN", "BESOIN D AIDE", "POSITION CONFIRMEE",
+    "EN ATTENTE D ORDRES", "MISSION ACCOMPLIE", "DEPART IMMEDIAT", "RETOUR A LA BASE", "SIGNAL FAIBLE",
+    "FREQUENCE LIBRE", "ALERTE METEO", "VENT DU NORD", "MER AGITEE", "CAP AU SUD",
+    "NAVIGUER DE NUIT", "PHARE EN VUE", "TERRE EN VUE", "RESTEZ SUR PLACE", "AVANCEZ PRUDEMMENT",
+    "RENDEZ VOUS DEMAIN", "CODE SECRET VALIDE", "TRANSMISSION TERMINEE", "FIN DE LIAISON", "LE SOLEIL SE LEVE",
+    "LA NUIT EST CLAIRE", "SUIVEZ LE GUIDE", "GARDER LE SILENCE", "ECOUTEZ LE SIGNAL", "BONNE CHANCE",
+    "COURAGE A L EQUIPE", "VICTOIRE PROCHE", "OBJECTIF ATTEINT", "CONTROLE EFFECTUE", "BATTERIE FAIBLE",
+    "CHANGEMENT DE CAP", "ATTENTION DANGER", "VOIE LIBRE", "PREPAREZ VOUS", "A BIENTOT",
+    "BIENVENUE A BORD", "TOUT EST PRET", "VERIFIEZ LA CARTE", "GARDEZ LE CAP", "VITESSE MAXIMALE",
+    "RALENTISSEZ UN PEU", "ARRET COMPLET", "DEMARRAGE EN COURS", "CONNEXION ETABLIE", "LIAISON PERDUE",
+    "REPETEZ LE MESSAGE", "JE VOUS RECOIS FORT", "COMMUNICATION CLAIRE", "PASSEZ EN VEILLE", "FIN DE SERVICE",
+    "BONNE JOURNEE", "BONNE SOIREE", "BONNE NUIT", "A DEMAIN MATIN", "MERCI BEAUCOUP",
+    "AVEC PLAISIR", "SANS PROBLEME", "C EST PARFAIT", "TRES BON TRAVAIL", "FELICITATIONS",
+    "CONTINUEZ COMME CA", "RESTEZ VIGILANT", "SURVEILLEZ L HORIZON", "LA MER EST CALME", "LE VENT SE LEVE",
+    "ORAGE EN APPROCHE", "RETOUR AU PORT", "JETER L ANCRE", "LEVER L ANCRE", "HISSEZ LES VOILES",
+    "CAP A L OUEST", "CAP A L EST", "CAP AU NORD", "NOUS SOMMES ARRIVES", "TOUT LE MONDE VA BIEN",
+    "DEMANDE ASSISTANCE", "SECOURS EN ROUTE", "PATIENTEZ QUELQUES MINUTES", "NE QUITTEZ PAS", "RESTEZ EN LIGNE",
+    "NOUVELLES INSTRUCTIONS", "SUIVEZ LE PLAN", "ZONE SECURISEE", "ACCES AUTORISE", "ACCES INTERDIT",
+    "MOT DE PASSE CORRECT", "SYSTEME OPERATIONNEL", "TESTS TERMINES", "PRET POUR LE DEPART", "BON VOYAGE",
+    "PRENEZ SOIN DE VOUS", "NOUS RESTONS EN CONTACT", "A LA PROCHAINE FOIS", "MISSION REUSSIE", "CHAMPION DU MORSE"
+];
+PHRASES.forEach((phrase, idx) => {
+    LESSONS.push({ title: `Leçon ${101 + idx} : Phrase #${idx + 1}`, desc: `Crypte la phrase complète (utilise / entre les mots).`, target: phrase, showHintByDefault: false });
+});
+
+// 4. Audio Web API
+let audioCtx = null;
+function playBeep(duration) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 650;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    setTimeout(() => { osc.stop(); }, duration);
+}
+
+function textToMorseString(text) {
+    return text.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .split(' ')
+        .map(word => word.split('').map(c => MORSE[c] || '').filter(Boolean).join(' '))
+        .filter(Boolean).join(' / ');
+}
+
+let isPlayingMorse = false;
+async function playMorseSequence(morseStr) {
+    if (isPlayingMorse) return;
+    isPlayingMorse = true;
+    for (let char of morseStr) {
+        if (char === '.') { playBeep(100); await new Promise(r => setTimeout(r, 180)); }
+        else if (char === '-') { playBeep(300); await new Promise(r => setTimeout(r, 380)); }
+        else if (char === ' ') { await new Promise(r => setTimeout(r, 250)); }
+        else if (char === '/') { await new Promise(r => setTimeout(r, 500)); }
+    }
+    isPlayingMorse = false;
+}
+
+function playTextAsMorse(plainText) {
+    const morse = textToMorseString(plainText);
+    if (morse) playMorseSequence(morse);
+}
+
+// 5. Logique Messagerie façon Apple Messages (Tableau des contacts + Conversation)
+let localMessages = JSON.parse(localStorage.getItem('morseAsyncMessages') || '[]');
+let savedContacts = JSON.parse(localStorage.getItem('morseContactsList') || '[]');
+let activePeer = null;
+
+function normalizeUserTopic(name) {
+    return name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
+}
+
+function saveMyUsername() {
+    const val = document.getElementById('myUsernameInput').value.trim();
+    localStorage.setItem('morseMyUser', val);
+    fetchRemoteMessages();
+    renderContactsTable();
+}
+
+function addContactIfMissing(name) {
+    if (!name) return;
+    const norm = normalizeUserTopic(name);
+    if (!savedContacts.some(c => normalizeUserTopic(c) === norm)) {
+        savedContacts.push(name);
+        localStorage.setItem('morseContactsList', JSON.stringify(savedContacts));
+    }
+}
+
+function promptNewContact() {
+    const myUser = document.getElementById('myUsernameInput').value.trim();
+    if (!myUser) {
+        alert("Entre d'abord ton propre nom d'utilisateur en haut !");
+        return;
+    }
+    const peerName = prompt("Entre le nom d'utilisateur du contact à qui écrire :");
+    if (peerName && peerName.trim()) {
+        const cleanName = peerName.trim();
+        addContactIfMissing(cleanName);
+        renderContactsTable();
+        openConversation(cleanName);
+    }
+}
+
+function renderContactsTable() {
+    const table = document.getElementById('contactsTable');
+    const myUser = document.getElementById('myUsernameInput').value.trim();
+    const myNorm = normalizeUserTopic(myUser);
+
+    // Rassemble tous les contacts enregistrés + ceux qui ont envoyé des messages
+    localMessages.forEach(m => {
+        if (myNorm && normalizeUserTopic(m.from) === myNorm) addContactIfMissing(m.to);
+        else if (myNorm && normalizeUserTopic(m.to) === myNorm) addContactIfMissing(m.from);
+        else { addContactIfMissing(m.from); addContactIfMissing(m.to); }
+    });
+
+    table.innerHTML = "";
+    const otherContacts = savedContacts.filter(c => normalizeUserTopic(c) !== myNorm);
+
+    if (otherContacts.length === 0) {
+        table.innerHTML = `<div style="padding:24px; text-align:center; opacity:0.75;">
+            Aucun contact pour le moment.<br>Appuie sur <strong>✏️ Nouveau</strong> en haut à droite pour écrire à un contact par son nom d'utilisateur.
+        </div>`;
+        return;
+    }
+
+    otherContacts.forEach(contactName => {
+        const cNorm = normalizeUserTopic(contactName);
+        const convoMsgs = localMessages.filter(m =>
+            (normalizeUserTopic(m.from) === myNorm && normalizeUserTopic(m.to) === cNorm) ||
+            (normalizeUserTopic(m.from) === cNorm && normalizeUserTopic(m.to) === myNorm)
+        );
+        const lastMsg = convoMsgs[convoMsgs.length - 1];
+
+        const row = document.createElement('div');
+        row.className = 'contact-row';
+        row.onclick = () => openConversation(contactName);
+
+        const initial = contactName.charAt(0).toUpperCase();
+        const previewText = lastMsg ? `${normalizeUserTopic(lastMsg.from) === myNorm ? 'Toi : ' : ''}${lastMsg.text}` : 'Appuie pour envoyer un message...';
+        const timeText = lastMsg ? lastMsg.time : '';
+
+        row.innerHTML = `
+            <div class="contact-avatar">${initial}</div>
+            <div class="contact-info">
+                <div class="contact-top">
+                    <span class="contact-name">${contactName}</span>
+                    <span class="contact-time">${timeText} ›</span>
+                </div>
+                <div class="contact-preview">${previewText}</div>
+            </div>
+        `;
+        table.appendChild(row);
+    });
+}
+
+function openConversation(peerName) {
+    activePeer = peerName;
+    document.getElementById('activePeerTitle').textContent = peerName;
+    document.getElementById('view-contacts-list').style.display = 'none';
+    document.getElementById('view-conversation').style.display = 'block';
+    renderChat();
+}
+
+function closeConversation() {
+    activePeer = null;
+    document.getElementById('view-conversation').style.display = 'none';
+    document.getElementById('view-contacts-list').style.display = 'block';
+    renderContactsTable();
+}
+
+async function sendChatMessage() {
+    const myUser = document.getElementById('myUsernameInput').value.trim();
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+
+    if (!myUser || !activePeer || !text) return;
+
+    const now = new Date();
+    const timeStr = now.toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit' }) + ' ' +
+                    now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+
+    const msgObj = {
+        id: Date.now() + '-' + Math.random().toString(36).substr(2, 5),
+        from: myUser,
+        to: activePeer,
+        text: text,
+        time: timeStr
     };
 
-    const LETTRE_VERS_MORSE = {};
-    for (const [morse, lettre] of Object.entries(DICO_MORSE)) {
-        LETTRE_VERS_MORSE[lettre] = morse;
+    localMessages.push(msgObj);
+    localStorage.setItem('morseAsyncMessages', JSON.stringify(localMessages));
+    input.value = "";
+    renderChat();
+    addXP(15, "Message envoyé");
+
+    try {
+        const topic = 'morseapp_inbox_' + normalizeUserTopic(activePeer);
+        await fetch(`https://ntfy.sh{topic}`, {
+            method: 'POST',
+            body: JSON.stringify(msgObj)
+        });
+    } catch (e) {
+        console.log("Mode hors-ligne : message enregistré localement.");
     }
+}
 
-    function texteVersMorse(texte) {
-        const normalise = texte.toUpperCase().trim()
-            .replace(/[ÈÊË]/g, "E").replace(/[ÂÄ]/g, "A").replace(/[ÎÏ]/g, "I")
-            .replace(/[Ô]/g, "O").replace(/[ÛÙ]/g, "U").replace(/Ç/g, "C");
-        return normalise.split(/ +/).map(mot =>
-            mot.split("").map(c => LETTRE_VERS_MORSE[c] || "").filter(Boolean).join(" ")
-        ).filter(Boolean).join("   ");
-    }
+async function fetchRemoteMessages() {
+    const myUser = document.getElementById('myUsernameInput').value.trim();
+    if (!myUser) return;
 
-    const NIVEAUX_APPRENTISSAGE = (function generer105Niveaux() {
-        const niveaux = [];
-        const chap1 = [
-            { t: "Premiers signaux", items: ["E", "T"] }, { t: "Points et traits", items: ["A", "N"] },
-            { t: "Révision E T A N", items: ["E", "T", "A", "N"] }, { t: "Signaux courts", items: ["I", "M"] },
-            { t: "Triples signaux", items: ["S", "O"] }, { t: "Révision I M S O", items: ["I", "M", "S", "O"] },
-            { t: "Mix E T A N I M", items: ["E", "T", "A", "N", "I", "M"] }, { t: "La voyelle U", items: ["U", "S", "O"] },
-            { t: "La lettre R", items: ["R", "A", "E"] }, { t: "La lettre D", items: ["D", "N", "T"] },
-            { t: "Révision U R D", items: ["U", "R", "D", "O"] }, { t: "La lettre K", items: ["K", "N", "R"] },
-            { t: "La lettre G", items: ["G", "M", "D"] }, { t: "Les lettres W et L", items: ["W", "L", "R", "U"] },
-            { t: "Bilan Chapitre 1", items: ["E", "T", "A", "N", "I", "M", "S", "O", "U", "R", "D", "K", "G", "W", "L"] }
-        ];
-        chap1.forEach((c, idx) => niveaux.push({ id: idx + 1, chap: 1, titre: c.t, items: c.items, modeMot: false }));
-
-        const chap2 = [
-            { t: "Les lettres B et H", items: ["B", "H", "S", "D"] }, { t: "Les lettres F et V", items: ["F", "V", "U", "I"] },
-            { t: "Révision B H F V", items: ["B", "H", "F", "V"] }, { t: "Les lettres C et P", items: ["C", "P", "R", "K"] },
-            { t: "Les lettres J et Q", items: ["J", "Q", "W", "G"] }, { t: "Révision C P J Q", items: ["C", "P", "J", "Q"] },
-            { t: "Les lettres X et Y", items: ["X", "Y", "K", "C"] }, { t: "La lettre Z", items: ["Z", "Q", "G", "B"] },
-            { t: "Révision X Y Z", items: ["X", "Y", "Z", "J"] }, { t: "Toutes les voyelles", items: ["A", "E", "I", "O", "U", "Y"] },
-            { t: "Signaux à 4 symboles (1)", items: ["B", "C", "F", "H", "J", "L"] }, { t: "Signaux à 4 symboles (2)", items: ["P", "Q", "V", "X", "Y", "Z"] },
-            { t: "Les lettres miroirs", items: ["A", "N", "R", "K", "D", "U", "G", "W"] },
-            { t: "Défi Alphabet A-M", items: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"] },
-            { t: "Défi Alphabet N-Z", items: ["N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"] }
-        ];
-        chap2.forEach((c, idx) => niveaux.push({ id: idx + 16, chap: 2, titre: c.t, items: c.items, modeMot: false }));
-
-        const chap3 = [
-            { t: "Chiffres 1 et 2", items: ["1", "2"] }, { t: "Chiffres 3 et 4", items: ["3", "4"] },
-            { t: "Le chiffre 5", items: ["5", "1", "2", "3", "4"] }, { t: "Révision 1 à 5", items: ["1", "2", "3", "4", "5"] },
-            { t: "Chiffres 6 et 7", items: ["6", "7"] }, { t: "Chiffres 8 et 9", items: ["8", "9"] },
-            { t: "Le chiffre 0", items: ["0", "6", "7", "8", "9"] }, { t: "Révision 6 à 0", items: ["6", "7", "8", "9", "0"] },
-            { t: "Tous les chiffres", items: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] },
-            { t: "Point et Virgule", items: [".", ","] }, { t: "Question et Exclamation", items: ["?", "!"] },
-            { t: "Slash et Égal", items: ["/", "="] }, { t: "Signes spéciaux", items: ["@", "+", "-", ":"] },
-            { t: "Accents français", items: ["É", "À"] }, { t: "Bilan Chiffres & Signes", items: ["1", "5", "0", ".", ",", "?", "!", "/", "É"] }
-        ];
-        chap3.forEach((c, idx) => niveaux.push({ id: idx + 31, chap: 3, titre: c.t, items: c.items, modeMot: false }));
-
-        const chap4 = [
-            { t: "Mots de 2 lettres (1)", items: ["ET", "OU", "UN", "LE"] }, { t: "Mots de 2 lettres (2)", items: ["LA", "SI", "NO", "OK"] },
-            { t: "Mots de 2 lettres (3)", items: ["JE", "TU", "IL", "ON"] }, { t: "Mots de 2 lettres (4)", items: ["CE", "SE", "ME", "TE"] },
-            { t: "Le signal SOS", items: ["SOS", "OUI", "NON"] }, { t: "Nature (3 lettres)", items: ["MER", "AIR", "SOL", "EAU"] },
-            { t: "Éléments (3 lettres)", items: ["FEU", "VENT", "LAC", "PIC"] }, { t: "Temps & Jour", items: ["AN", "MOI", "JOUR", "NUIT"] },
-            { t: "Direction & Lieu", items: ["RUE", "CAP", "SUD", "EST"] }, { t: "Actions courtes", items: ["DIR", "VOI", "FIN", "BUT"] },
-            { t: "Qualités courtes", items: ["BON", "BAS", "DUR", "PUR"] }, { t: "Objets simples", items: ["CLE", "SAC", "FIL", "LIT"] },
-            { t: "Personnes", items: ["ROI", "AMI", "FILS", "GENS"] }, { t: "Codes Radio courts", items: ["QTH", "QSL", "QRZ", "73"] },
-            { t: "Mots avec X et Z", items: ["SIX", "DIX", "GAZ", "NEZ"] }, { t: "Mots avec K et W", items: ["SKI", "KIL", "WEB", "WATT"] },
-            { t: "Mots rapides (1)", items: ["VIE", "VOI", "PAS", "TOI"] }, { t: "Mots rapides (2)", items: ["CAR", "PAR", "SUR", "SOU"] },
-            { t: "Révision Mots 3 lettres (1)", items: ["SOS", "AMI", "MER", "FEU", "BON", "CAP"] },
-            { t: "Révision Mots 3 lettres (2)", items: ["OUI", "NON", "SUD", "EST", "ROI", "FIN"] }
-        ];
-        chap4.forEach((c, idx) => niveaux.push({ id: idx + 46, chap: 4, titre: c.t, items: c.items, modeMot: true }));
-
-        const chap5 = [
-            { t: "Univers Télégraphe", items: ["CODE", "ONDE", "ECHO", "BIP"] }, { t: "Communication", items: ["TEXTE", "SIGNE", "LETTRE", "MOT"] },
-            { t: "Exploration", items: ["NORD", "OUEST", "CARTE", "ROUTE"] }, { t: "Mission Secrète", items: ["AGENT", "BASE", "PLAN", "ZONE"] },
-            { t: "Sécurité", items: ["GARDE", "ALERTE", "ABRI", "PORT"] }, { t: "Temps & Heure", items: ["HEURE", "MATIN", "SOIR", "TARD"] },
-            { t: "Météo", items: ["PLUIE", "VENT", "ORAGE", "CIEL"] }, { t: "Navigation", items: ["PHARE", "NAVIRE", "QUAI", "ANCRE"] },
-            { t: "Montagne", items: ["MONT", "VAL", "ROCHE", "NEIGE"] }, { t: "Couleurs", items: ["NOIR", "BLANC", "ROUGE", "VERT"] },
-            { t: "Nombres écrits", items: ["DEUX", "TROIS", "CINQ", "SEPT"] }, { t: "Verbes utiles (1)", items: ["ALLER", "VENIR", "VOIR", "DIRE"] },
-            { t: "Verbes utiles (2)", items: ["FAIRE", "SAVOIR", "LIRE", "ECRIRE"] }, { t: "Salutations", items: ["SALUT", "MERCI", "BRAVO", "ADIEU"] },
-            { t: "Technologie", items: ["RADIO", "CABLE", "POSTE", "TOUR"] }, { t: "Espace", items: ["LUNE", "TERRE", "ASTR", "ORBIT"] },
-            { t: "Animaux", items: ["LOUP", "AIGLE", "OURS", "CERF"] }, { t: "Ville", items: ["PLACE", "PONT", "GARE", "TOUR"] },
-            { t: "Défi Mots 4 lettres", items: ["CODE", "NORD", "BASE", "VENT", "LUNE", "GARE"] },
-            { t: "Défi Mots 5 lettres", items: ["AGENT", "MORSE", "RADIO", "PHARE", "SALUT", "MERCI"] }
-        ];
-        chap5.forEach((c, idx) => niveaux.push({ id: idx + 66, chap: 5, titre: c.t, items: c.items, modeMot: true }));
-
-        const chap6 = [
-            { t: "Accusés de réception", items: ["BIEN RECU", "OK MERCI", "COMPRIS"] }, { t: "Départs & Arrivées", items: ["EN ROUTE", "JE PART", "ARRIVE"] },
-            { t: "État de situation", items: ["TOUT VA BIEN", "RAS ICI", "PRET"] }, { t: "Demandes rapides", items: ["REPETE SVP", "ATTENDS", "PARLE"] },
-            { t: "Rendez-vous", items: ["A DEMAIN", "CE SOIR", "A MIDI"] }, { t: "Positions", items: ["AU NORD", "AU SUD", "EN MER", "AU PORT"] },
-            { t: "Urgences", items: ["AIDE MOI", "URGENT", "DANGER"] }, { t: "Météo en direct", items: ["BEAU TEMPS", "FORT VENT", "MER CALME"] },
-            { t: "Codes Q Internationaux", items: ["QTH PARIS", "QSL OK", "QRV PRET"] }, { t: "Salutations d'agent", items: ["SALUT AGENT", "BONJOUR AMI", "BONSOIR"] },
-            { t: "Fin de transmission", items: ["FIN MESSAGE", "TERMINE", "A TOI"] }, { t: "Vérification signal", items: ["SIGNAL FORT", "TEST RADIO", "5 SUR 5"] },
-            { t: "Messages codés (1)", items: ["CODE VERT", "ZONE SURE", "BASE OK"] }, { t: "Messages codés (2)", items: ["MISSION OK", "CAP NORD", "HEURE H"] },
-            { t: "Questions courtes", items: ["OU ES TU ?", "CA VA ?", "PRET ?"] }, { t: "Réponses courtes", items: ["OUI PRET", "EN PLACE", "J ARRIVE"] },
-            { t: "Phrases de liaison", items: ["PLUS TARD", "SANS DOUTE", "BIEN SUR"] }, { t: "Challenge Télégraphiste 1", items: ["SOS EN MER", "CAP AU SUD", "VENT FORT"] },
-            { t: "Challenge Télégraphiste 2", items: ["AGENT EN ROUTE", "SIGNAL RECU", "A DEMAIN"] }, { t: "Examen Final Niveau 105", items: ["MESSAGE RECU", "MISSION ACCOMPLIE", "BRAVO AGENT"] }
-        ];
-        chap6.forEach((c, idx) => niveaux.push({ id: idx + 86, chap: 6, titre: c.t, items: c.items, modeMot: true }));
-        return niveaux;
-    })();
-
-    const DEFAULT_SETTINGS = {
-        accent:
- 'chat';
-    let audioCtx = null;
-    let oscillator = null;
-
-    let leconEnCours = null;
-    let choixQcmSelectionne = null;
-    let enAttenteSuivant = false;
-
-    const champMorse = document.getElementById('champMorse');
-    let champTexteClair = document.getElementById('champTexteClair');
-    let discussionOuverteId = null;
-    let modeSaisieChat = 'morse';
-    let maBoiteSSE = null;
-    let idsMessagesVus = new Set();
-
-    const tableauSignes = document.getElementById('tableauSignes');
-    for (const [morse, lettre] of Object.entries(DICO_MORSE)) {
-        const cell = document.createElement('div');
-        cell.className = 'morse-cell';
-        cell.innerHTML = `<span class="cell-char">${lettre}</span><span class="cell-code">${morse}</span>`;
-        tableauSignes.appendChild(cell);
-    }
-
-    function normaliserNom(txt) {
-        return (txt || "").trim().toLowerCase()
-            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-            .replace(/\s+/g, " ");
-    }
-
-    async function hacherTexte(texte) {
-        const msgBuffer = new TextEncoder().encode(texte);
-        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('').substring(0, 24);
-    }
-
-    async function getBoiteReceptionTopic(nomUtilisateur) {
-        return "morse-inbox-" + await hacherTexte("boite::" + normaliserNom(nomUtilisateur));
-    }
-
-    function initialiserInterfaceMessagerieV8() {
-        if (!profilUtilisateur.discussions) {
-            profilUtilisateur.discussions = (profilUtilisateur.contacts || []).map(c => ({
-                id: normaliserNom(c.nom),
-                nom: c.nom,
-                messages: (c.messages || []).map(m => ({
-                    ...m,
-                    estMoi: normaliserNom(m.auteur) === normaliserNom(profilUtilisateur.pseudo)
-                })),
-                nonLu: c.nonLu ? 1 : 0
-            }));
-        }
-
-        const navMsg = document.getElementById('navBtnMessages');
-        if (navMsg && !document.getElementById('globalUnreadBadge')) {
-            navMsg.innerHTML = `💬 Messages <span id="globalUnreadBadge" class="hidden" style="background:#ff3b30;color:#fff;border-radius:10px;padding:1px 6px;font-size:0.78em;margin-left:4px;">0</span>`;
-        }
-
-        const viewList = document.getElementById('viewThreadList');
-        if (viewList && !document.getElementById('inboxConnectionStatus')) {
-            const sub = document.createElement('div');
-            sub.style.cssText = "font-size:0.78em;color:#888;margin-bottom:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;";
-            sub.innerHTML = `<span id="inboxConnectionStatus">Connexion...</span><span>Votre nom : <strong id="inboxMonNom">${profilUtilisateur.pseudo}</strong></span>`;
-            viewList.insertBefore(sub, document.getElementById('panelAjoutContact'));
-        }
-
-        const leftPanel = document.querySelector('#viewConversation .left-panel');
-        if (leftPanel && !document.getElementById('zoneSaisieTexte')) {
-            const modeRow = document.createElement('div');
-            modeRow.style.cssText = "display:flex;gap:6px;margin-bottom:8px;";
-            modeRow.innerHTML = `
-                <button id="btnModeMorse" style="flex:1;padding:6px;font-size:0.8em;background:#1c261c;color:var(--accent);border:1px solid var(--accent);" onclick="basculerModeSaisie('morse')">🎛️ Tapette & Morse</button>
-                <button id="btnModeTexte" style="flex:1;padding:6px;font-size:0.8em;background:#141414;color:#aaa;border:1px solid #333;" onclick="basculerModeSaisie('texte')">⌨️ Texte → Morse</button>
-            `;
-
-            const zoneMorse = document.createElement('div');
-            zoneMorse.id = 'zoneSaisieMorse';
-            const tapette = document.getElementById('tapetteMorse');
-            const controls = leftPanel.querySelector('.controls');
-            const apercuM = document.createElement('div');
-            apercuM.id = 'apercuTradMorse';
-            apercuM.style.cssText = "font-size:0.82em;color:#bbb;background:#111;border:1px dashed #333;padding:6px 10px;border-radius:6px;margin-bottom:8px;";
-            apercuM.innerText = "Traduction : —";
-
-            leftPanel.insertBefore(modeRow, champMorse);
-            leftPanel.insertBefore(zoneMorse, champMorse);
-            zoneMorse.appendChild(champMorse);
-            zoneMorse.appendChild(apercuM);
-            zoneMorse.appendChild(tapette);
-            zoneMorse.appendChild(controls);
-
-            const zoneTexte = document.createElement('div');
-            zoneTexte.id = 'zoneSaisieTexte';
-            zoneTexte.className = 'hidden';
-            zoneTexte.innerHTML = `
-                <input type="text" id="champTexteClair" class="morse-input-bar" placeholder="Écrivez votre message en français (ex: SALUT)..." oninput="majApercuSaisieTexte()">
-                <div id="apercuTradTexte" style="font-size:0.82em;color:#bbb;background:#111;border:1px dashed #333;padding:6px 10px;border-radius:6px;margin-bottom:8px;">Signal morse : —</div>
-            `;
-            leftPanel.insertBefore(zoneTexte, leftPanel.querySelector('.send-row'));
-            champTexteClair = document.getElementById('champTexteClair');
-            champTexteClair.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') { e.preventDefault(); envoyerMessage(); }
-            });
-        }
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-        const sauvegarde = JSON.parse(localStorage.getItem('morse_messages_app_v8'))
-            || JSON.parse(localStorage.getItem(STORAGE_KEY))
-            || JSON.parse(localStorage.getItem('morse_messages_app_v5'))
-            || JSON.parse(localStorage.getItem('morse_messages_app_v4'));
-
-        if (sauvegarde && sauvegarde.pseudo) {
-            profilUtilisateur = {
-                pseudo: sauvegarde.pseudo,
-                discussions: sauvegarde.discussions || null,
-                contacts: sauvegarde.contacts || [],
-                learn: sauvegarde.learn || { niveauMax: 1, xp: 0, streak: 0 },
-                settings: { ...DEFAULT_SETTINGS, ...(sauvegarde.settings || {}) }
-            };
-            initialiserInterfaceMessagerieV8();
-            profilUtilisateur.discussions.forEach(d => {
-                (d.messages || []).forEach(m => { if (m.id) idsMessagesVus.add(m.id); });
-            });
-            appliquerReglagesVisuels();
-            sauvegarderProfil();
-            demarrerApplication();
-        } else {
-            initialiserInterfaceMessagerieV8();
-            appliquerReglagesVisuels();
-            document.getElementById('welcomeScreen').classList.remove('hidden');
-        }
-    });
-
-    function sauvegarderProfil() {
-        localStorage.setItem('morse_messages_app_v8', JSON.stringify(profilUtilisateur));
-    }
-
-    document.getElementById('inputMonPseudo').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') validerPseudo();
-    });
-
-    function validerPseudo() {
-        const nom = document.getElementById('inputMonPseudo').value.trim();
-        const err = document.getElementById('erreurAuth');
-        if (!nom) {
-            err.innerText = "Veuillez saisir votre nom.";
-            return;
-        }
-        profilUtilisateur.pseudo = nom;
-        if (!profilUtilisateur.discussions) profilUtilisateur.discussions = [];
-        sauvegarderProfil();
-        demarrerApplication();
-    }
-
-    function changerMonNom() {
-        const nouveauNom = prompt("Modifier votre nom d'utilisateur :", profilUtilisateur.pseudo);
-        if (nouveauNom && nouveauNom.trim() && nouveauNom.trim() !== profilUtilisateur.pseudo) {
-            profilUtilisateur.pseudo = nouveauNom.trim();
-            sauvegarderProfil();
-            document.getElementById('affichePseudo').innerText = profilUtilisateur.pseudo;
-            if (document.getElementById('inboxMonNom')) document.getElementById('inboxMonNom').innerText = profilUtilisateur.pseudo;
-            if (document.getElementById('settingsPseudoDisplay')) document.getElementById('settingsPseudoDisplay').innerText = profilUtilisateur.pseudo;
-            connecterMaBoiteReception();
-        }
-    }
-
-    function demarrerApplication() {
-        document.getElementById('welcomeScreen').classList.add('hidden');
-        document.getElementById('appScreen').classList.remove('hidden');
-        document.getElementById('affichePseudo').innerText = profilUtilisateur.pseudo;
-        if (document.getElementById('inboxMonNom')) document.getElementById('inboxMonNom').innerText = profilUtilisateur.pseudo;
-
-        connecterMaBoiteReception();
-        majBadgeGlobalNonLus();
-        changerSection('messages');
-    }
-
-    async function connecterMaBoiteReception() {
-        if (maBoiteSSE) {
-            maBoiteSSE.close();
-            maBoiteSSE = null;
-        }
-        const monTopic = await getBoiteReceptionTopic(profilUtilisateur.pseudo);
-        const statusInbox = document.getElementById('inboxConnectionStatus');
-        if (statusInbox) {
-            statusInbox.innerText = "🟡 Connexion à votre messagerie...";
-            statusInbox.style.color = "#ffaa00";
-        }
-
-        maBoiteSSE = new EventSource(`https://ntfy.sh{monTopic}/sse?since=24h`);
-
-        maBoiteSSE.onopen = () => {
-            if (statusInbox) {
-                statusInbox.innerText = "🟢 Messagerie active (prête à recevoir)";
-                statusInbox.style.color = "#00ff41";
-            }
-        };
-
-        maBoiteSSE.onerror = () => {
-            if (statusInbox) {
-                statusInbox.innerText = "🟠 Reconnexion au serveur...";
-                statusInbox.style.color = "#ffaa00";
-            }
-        };
-
-        maBoiteSSE.onmessage = (event) => {
-            try {
-                const data = JSON.parse(event.data);
-                if (data.event !== "message" || !data.message) return;
-
-                if (data.id && idsMessagesVus.has(data.id)) return;
-                if (data.id) idsMessagesVus.add(data.id);
-
-                let expediteur = "";
-                let morse = "";
+    try {
+        const myTopic = 'morseapp_inbox_' + normalizeUserTopic(myUser);
+        const res = await fetch(`https://ntfy.sh{myTopic}/json?poll=1&since=all`);
+        if (res.ok) {
+            const rawText = await res.text();
+            const lines = rawText.trim().split('\n').filter(Boolean);
+            let added = false;
+            lines.forEach(line => {
                 try {
-                    const payload = JSON.parse(data.message);
-                    expediteur = (payload.from || "").trim();
-                    morse = (payload.morse || "").trim();
-                } catch (e) {
-                    const sep = data.message.indexOf("|");
-                    if (sep !== -1) {
-                        expediteur = data.message.substring(0, sep).trim();
-                        morse = data.message.substring(sep + 1).trim();
+                    const wrapper = JSON.parse(line);
+                    if (wrapper.message) {
+                        const incoming = JSON.parse(wrapper.message);
+                        if (incoming.id && !localMessages.some(m => m.id === incoming.id)) {
+                            localMessages.push(incoming);
+                            added = true;
+                        }
                     }
-                }
-
-                if (!expediteur || !morse) return;
-
-                const discId = normaliserNom(expediteur);
-                let disc = profilUtilisateur.discussions.find(d => d.id === discId);
-                if (!disc) {
-                    disc = { id: discId, nom: expediteur, messages: [], nonLu: 0 };
-                    profilUtilisateur.discussions.unshift(disc);
-                }
-
-                const dateMsg = data.time ? new Date(data.time * 1000) : new Date();
-                const heure = dateMsg.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-                const msgObj = {
-                    id: data.id || (Date.now() + "-" + Math.random()),
-                    auteur: expediteur,
-                    estMoi: false,
-                    morse: morse,
-                    trad: traduireMorse(morse),
-                    heure: heure
-                };
-
-                disc.messages.push(msgObj);
-                if (disc.messages.length > 80) disc.messages.shift();
-                profilUtilisateur.discussions = [disc, ...profilUtilisateur.discussions.filter(d => d.id !== discId)];
-
-                if (discussionOuverteId === discId && sectionActive === 'messages') {
-                    ajouterBulleChat(msgObj);
-                    disc.nonLu = 0;
-                } else {
-                    disc.nonLu = (disc.nonLu || 0) + 1;
-                }
-
-                sauvegarderProfil();
-                majBadgeGlobalNonLus();
-                if (!discussionOuverteId && sectionActive === 'messages') {
-                    afficherListeDiscussions();
-                }
-            } catch (err) {}
-        };
-    }
-
-    function majBadgeGlobalNonLus() {
-        const totalNonLus = (profilUtilisateur.discussions || []).reduce((acc, d) => acc + (d.nonLu || 0), 0);
-        const badge = document.getElementById('globalUnreadBadge');
-        if (!badge) return;
-        if (totalNonLus > 0) {
-            badge.innerText = totalNonLus;
-            badge.classList.remove('hidden');
-        } else {
-            badge.classList.add('hidden');
-        }
-    }
-
-    function changerSection(section) {
-        sectionActive = section;
-        document.getElementById('navBtnMessages').classList.toggle('active', section === 'messages');
-        document.getElementById('navBtnLearn').classList.toggle('active', section === 'learn');
-        document.getElementById('navBtnSettings').classList.toggle('active', section === 'settings');
-
-        document.getElementById('sectionMessages').classList.toggle('hidden', section !== 'messages');
-        document.getElementById('sectionLearn').classList.toggle('hidden', section !== 'learn');
-        document.getElementById('sectionSettings').classList.toggle('hidden', section !== 'settings');
-
-        if (section === 'messages') {
-            if (discussionOuverteId) {
-                ouvrirDiscussion(discussionOuverteId);
-            } else {
-                afficherListeDiscussions();
-            }
-        } else if (section === 'learn') {
-            afficherMenuApprentissage();
-        } else if (section === 'settings') {
-            chargerInterfaceReglages();
-        }
-    }
-
-    function afficherListeDiscussions() {
-        discussionOuverteId = null;
-        document.getElementById('viewThreadList').classList.remove('hidden');
-        document.getElementById('viewConversation').classList.add('hidden');
-
-        const conteneur = document.getElementById('listeDiscussions');
-        conteneur.innerHTML = "";
-
-        if (!profilUtilisateur.discussions || profilUtilisateur.discussions.length === 0) {
-            conteneur.innerHTML = `<div style="text-align:center; color:#888; padding:25px;">Aucune discussion pour le moment.<br><br>Appuyez sur <strong>+ Nouveau message</strong> et entrez le nom d'un ami pour lui écrire !</div>`;
-            return;
-        }
-
-        profilUtilisateur.discussions.forEach(disc => {
-            const dernierMsg = disc.messages[disc.messages.length - 1];
-            const prefixe = dernierMsg ? (dernierMsg.estMoi ? "Vous : " : "") : "";
-            const apercu = dernierMsg
-                ? `${prefixe}${dernierMsg.trad} (${dernierMsg.morse})`
-                : "Nouvelle discussion — Écrivez un message...";
-            const heure = dernierMsg ? dernierMsg.heure : "";
-            const initiale = disc.nom.charAt(0).toUpperCase();
-
-            const card = document.createElement('div');
-            card.className = 'thread-card';
-            card.onclick = () => ouvrirDiscussion(disc.id);
-            card.innerHTML = `
-                <div class="avatar-circle">${initiale}</div>
-                <div class="thread-info">
-                    <div class="thread-top">
-                        <span class="thread-name">${disc.nom}</span>
-                        <span class="thread-time">${heure}</span>
-                    </div>
-                    <div class="thread-preview">${apercu}</div>
-                </div>
-                ${disc.nonLu > 0 ? `<div style="background:var(--accent);color:#000;border-radius:12px;padding:2px 8px;font-size:0.78em;font-weight:bold;">${disc.nonLu}</div>` : ''}
-            `;
-            conteneur.appendChild(card);
-        });
-    }
-
-    function toggleAjoutContact() {
-        const panel = document.getElementById('panelAjoutContact');
-        panel.classList.toggle('hidden');
-        document.getElementById('nouveauNomContact').value = "";
-        if (!panel.classList.contains('hidden')) {
-            document.getElementById('nouveauNomContact').focus();
-        }
-    }
-
-    document.getElementById('nouveauNomContact').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') enregistrerNouveauContact();
-    });
-
-    function enregistrerNouveauContact() {
-        const nom = document.getElementById('nouveauNomContact').value.trim();
-        if (!nom) {
-            alert("Veuillez saisir le nom du destinataire.");
-            return;
-        }
-        const discId = normaliserNom(nom);
-        let disc = profilUtilisateur.discussions.find(d => d.id === discId);
-        if (!disc) {
-            disc = { id: discId, nom: nom, messages: [], nonLu: 0 };
-            profilUtilisateur.discussions.unshift(disc);
-            sauvegarderProfil();
-        }
-        toggleAjoutContact();
-        ouvrirDiscussion(discId);
-    }
-
-    function ouvrirDiscussion(discId) {
-        const disc = profilUtilisateur.discussions.find(d => d.id === discId);
-        if (!disc) return;
-
-        discussionOuverteId = discId;
-        disc.nonLu = 0;
-        sauvegarderProfil();
-        majBadgeGlobalNonLus();
-
-        document.getElementById('viewThreadList').classList.add('hidden');
-        document.getElementById('viewConversation').classList.remove('hidden');
-        document.getElementById('titreConversationActive').innerText = disc.nom;
-
-        const chat = document.getElementById('chat');
-        chat.innerHTML = `<div class="meta" style="text-align:center;">Discussion en morse avec ${disc.nom}</div>`;
-        disc.messages.forEach(m => ajouterBulleChat(m));
-    }
-
-    function ajouterBulleChat(msg) {
-        const chat = document.getElementById('chat');
-        const bulle = document.createElement('div');
-        bulle.className = `msg-bubble ${msg.estMoi ? 'msg-me' : 'msg-other'}`;
-
-        const headerRow = document.createElement('div');
-        headerRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px;";
-
-        const meta = document.createElement('span');
-        meta.className = 'meta';
-        meta.innerText = `${msg.estMoi ? 'Moi' : msg.auteur} • ${msg.heure || ''}`;
-
-        const btnAudio = document.createElement('button');
-        btnAudio.style.cssText = "width:auto;padding:2px 7px;font-size:0.75em;background:rgba(255,255,255,0.1);color:var(--accent);border:1px solid rgba(255,255,255,0.2);border-radius:4px;";
-        btnAudio.innerText = '🔊';
-        btnAudio.onclick = () => jouerSequenceMorse(msg.morse);
-
-        headerRow.appendChild(meta);
-        headerRow.appendChild(btnAudio);
-
-        const morseDiv = document.createElement('div');
-        morseDiv.className = 'morse-text';
-        morseDiv.innerText = msg.morse;
-
-        const tradDiv = document.createElement('div');
-        tradDiv.className = 'trad-text';
-        tradDiv.innerText = msg.trad;
-
-        bulle.appendChild(headerRow);
-        bulle.appendChild(morseDiv);
-        bulle.appendChild(tradDiv);
-
-        chat.appendChild(bulle);
-        chat.scrollTop = chat.scrollHeight;
-    }
-
-    function retourListeDiscussions() {
-        afficherListeDiscussions();
-    }
-
-    function supprimerDiscussionActive() {
-        const disc = profilUtilisateur.discussions.find(d => d.id === discussionOuverteId);
-        if (!disc) return;
-        if (confirm(`Supprimer la discussion avec "${disc.nom}" ?`)) {
-            profilUtilisateur.discussions = profilUtilisateur.discussions.filter(d => d.id !== discussionOuverteId);
-            sauvegarderProfil();
-            majBadgeGlobalNonLus();
-            afficherListeDiscussions();
-        }
-    }
-
-    function basculerModeSaisie(mode) {
-        modeSaisieChat = mode;
-        const btnM = document.getElementById('btnModeMorse');
-        const btnT = document.getElementById('btnModeTexte');
-        if (btnM && btnT) {
-            btnM.style.background = (mode === 'morse') ? '#1c261c' : '#141414';
-            btnM.style.color = (mode === 'morse') ? 'var(--accent)' : '#aaa';
-            btnM.style.borderColor = (mode === 'morse') ? 'var(--accent)' : '#333';
-            btnT.style.background = (mode === 'texte') ? '#1c261c' : '#141414';
-            btnT.style.color = (mode === 'texte') ? 'var(--accent)' : '#aaa';
-            btnT.style.borderColor = (mode === 'texte') ? 'var(--accent)' : '#333';
-        }
-        document.getElementById('zoneSaisieMorse')?.classList.toggle('hidden', mode !== 'morse');
-        document.getElementById('zoneSaisieTexte')?.classList.toggle('hidden', mode !== 'texte');
-    }
-
-    function filtrerSaisieMorse() {
-        champMorse.value = champMorse.value.replace(/[^.\- ]/g, '');
-        const trad = traduireMorse(champMorse.value);
-        const ap = document.getElementById('apercuTradMorse');
-        if (ap) ap.innerText = `Traduction : ${trad || '—'}`;
-    }
-
-    function majApercuSaisieTexte() {
-        if (!champTexteClair) return;
-        const normalise = champTexteClair.value.toUpperCase().trim()
-            .replace(/[ÈÊË]/g, "E").replace(/[ÂÄ]/g, "A").replace(/[ÎÏ]/g, "I").replace(/[Ô]/g, "O").replace(/[ÛÙ]/g, "U").replace(/Ç/g, "C");
-        const morseGenere = normalise.split(/ +/).map(mot =>
-            mot.split("").map(c => LETTRE_VERS_MORSE[c] || "").filter(Boolean).join(" ")
-        ).filter(Boolean).join("   ");
-        const ap = document.getElementById('apercuTradTexte');
-        if (ap) ap.innerText = `Signal morse : ${morseGenere || '—'}`;
-    }
-
-    champMorse.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); envoyerMessage(); }
-    });
-
-    function ajouterSymbole(symbole) {
-        champMorse.value += symbole;
-        filtrerSaisieMorse();
-    }
-
-    function effacer() {
-        champMorse.value = "";
-        if (champTexteClair) champTexteClair.value = "";
-        if (document.getElementById('apercuTradMorse')) document.getElementById('apercuTradMorse').innerText = "Traduction : —";
-        if (document.getElementById('apercuTradTexte')) document.getElementById('apercuTradTexte').innerText = "Signal morse : —";
-    }
-
-    function traduireMorse(morse) {
-        return (morse || "").trim().split(/ {2,}/).map(mot => 
-            mot.split(" ").filter(s => s !== "").map(symbole => DICO_MORSE[symbole] || "?").join("")
-        ).join(" ");
-    }
-
-    async function envoyerMessage() {
-        if (!discussionOuverteId) return;
-        const disc = profilUtilisateur.discussions.find(d => d.id === discussionOuverteId);
-        if (!disc) return;
-
-        let messageMorse = "";
-        if (modeSaisieChat === 'morse') {
-            messageMorse = champMorse.value.trim();
-        } else if (champTexteClair) {
-            const normalise = champTexteClair.value.toUpperCase().trim()
-                .replace(/[ÈÊË]/g, "E").replace(/[ÂÄ]/g, "A").replace(/[ÎÏ]/g, "I").replace(/[Ô]/g, "O").replace(/[ÛÙ]/g, "U").replace(/Ç/g, "C");
-            messageMorse = normalise.split(/ +/).map(mot =>
-                mot.split("").map(c => LETTRE_VERS_MORSE[c] || "").filter(Boolean).join(" ")
-            ).filter(Boolean).join("   ");
-        }
-
-        if (!messageMorse) return;
-        effacer();
-
-        const heure = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        const msgLocal = {
-            id: "local-" + Date.now() + "-" + Math.random(),
-            auteur: profilUtilisateur.pseudo,
-            estMoi: true,
-            morse: messageMorse,
-            trad: traduireMorse(messageMorse),
-            heure: heure
-        };
-
-        disc.messages.push(msgLocal);
-        if (disc.messages.length > 80) disc.messages.shift();
-        profilUtilisateur.discussions = [disc, ...profilUtilisateur.discussions.filter(d => d.id !== disc.id)];
-        sauvegarderProfil();
-        ajouterBulleChat(msgLocal);
-
-        try {
-            const topicDestinataire = await getBoiteReceptionTopic(disc.nom);
-            const payload = JSON.stringify({ from: profilUtilisateur.pseudo, morse: messageMorse });
-
-            const res = await fetch(`https://ntfy.sh{topicDestinataire}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-                body: payload
+                } catch (err) {}
             });
-
-            if (!res.ok) {
-                alert("Erreur serveur lors de l'envoi. Vérifiez votre connexion Internet.");
-            }
-        } catch (err) {
-            alert("Impossible de joindre le serveur de messagerie. Vérifiez votre connexion Internet.");
-        }
-    }
-
-    function jouerSon() {
-        if (!profilUtilisateur.settings.sound) return;
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (oscillator) return;
-        oscillator = audioCtx.createOscillator();
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(profilUtilisateur.settings.freq || 600, audioCtx.currentTime);
-        oscillator.connect(audioCtx.destination);
-        oscillator.start();
-    }
-
-    function arreterSon() {
-        if (oscillator) { oscillator.stop(); oscillator.disconnect(); oscillator = null; }
-    }
-
-    async function jouerSequenceMorse(morseStr) {
-        if (!morseStr) return;
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const mult = profilUtilisateur.settings.playSpeed || 1;
-        const freq = profilUtilisateur.settings.freq || 600;
-
-        for (const symbole of morseStr) {
-            if (symbole === ' ') {
-                await new Promise(r => setTimeout(r, 180 * mult));
-                continue;
-            }
-            const duree = ((symbole === '.') ? 100 : 260) * mult;
-            const osc = audioCtx.createOscillator();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-            osc.connect(audioCtx.destination);
-            osc.start();
-            await new Promise(r => setTimeout(r, duree));
-            osc.stop();
-            osc.disconnect();
-            await new Promise(r => setTimeout(r, 85 * mult));
-        }
-    }
-
-    function getElementTapette(cible) {
-        if (cible === 'learn') return document.getElementById('tapetteLearn');
-        if (cible === 'preview') return document.getElementById('tapettePreview');
-        return document.getElementById('tapetteMorse');
-    }
-
-    function debutAppui(e, cible) {
-        if (e) e.preventDefault();
-        if (enCoursAppui) return;
-        enCoursAppui = true;
-        cibleAppui = cible;
-        tempsDebut = Date.now();
-        const el = getElementTapette(cible);
-        if (el) el.classList.add('pressed');
-        if (profilUtilisateur.settings.vibrate && navigator.vibrate) {
-            navigator.vibrate(25);
-        }
-        jouerSon();
-    }
-
-    function finAppui(e, cible) {
-        if (e) e.preventDefault();
-        if (!enCoursAppui) return;
-        enCoursAppui = false;
-        arreterSon();
-        const el = getElementTapette(cibleAppui);
-        if (el) el.classList.remove('pressed');
-
-        if (cibleAppui === 'preview') return;
-
-        const duree = Date.now() - tempsDebut;
-        const seuil = profilUtilisateur.settings.threshold || 200;
-        const symbole = (duree < seuil) ? "." : "-";
-        if (cibleAppui === 'learn') {
-            ajouterSymboleLearn(symbole);
-        } else {
-            ajouterSymbole(symbole);
-        }
-    }
-
-    function annulerAppui() {
-        if (!enCoursAppui) return;
-        enCoursAppui = false;
-        arreterSon();
-        document.getElementById('tapetteMorse')?.classList.remove('pressed');
-        document.getElementById('tapetteLearn')?.classList.remove('pressed');
-        document.getElementById('tapettePreview')?.classList.remove('pressed');
-    }
-
-    document.addEventListener('keydown', (e) => {
-        const isInput = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
-        if (e.code === 'Space' && !isInput && !document.getElementById('appScreen').classList.contains('hidden')) {
-            if (sectionActive === 'messages' && discussionOuverteId && modeSaisieChat === 'morse') {
-                if (!e.repeat) debutAppui(e, 'chat');
-            } else if (sectionActive === 'learn' && leconEnCours && !document.getElementById('modeTapZone').classList.contains('hidden')) {
-                if (!e.repeat) debutAppui(e, 'learn');
+            if (added) {
+                localStorage.setItem('morseAsyncMessages', JSON.stringify(localMessages));
             }
         }
+    } catch (e) {}
+
+    if (activePeer) renderChat();
+    else renderContactsTable();
+}
+
+function renderChat() {
+    const box = document.getElementById('chatBox');
+    const myUser = document.getElementById('myUsernameInput').value.trim();
+    const myNorm = normalizeUserTopic(myUser);
+    const peerNorm = normalizeUserTopic(activePeer || '');
+    box.innerHTML = "";
+
+    const filtered = localMessages.filter(m =>
+        (normalizeUserTopic(m.from) === myNorm && normalizeUserTopic(m.to) === peerNorm) ||
+        (normalizeUserTopic(m.from) === peerNorm && normalizeUserTopic(m.to) === myNorm)
+    );
+
+    if (filtered.length === 0) {
+        box.innerHTML = `<div style="text-align:center; opacity:0.65; margin:auto;">Début de la conversation avec ${activePeer}.</div>`;
+        return;
+    }
+
+    filtered.forEach(m => {
+        const isMine = normalizeUserTopic(m.from) === myNorm;
+        const div = document.createElement('div');
+        div.className = 'msg-bubble' + (isMine ? ' mine' : '');
+
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'msg-meta';
+        metaDiv.textContent = `${m.from} • ${m.time}`;
+
+        const textDiv = document.createElement('div');
+        textDiv.className = 'msg-text';
+        textDiv.textContent = m.text;
+
+        const listenBtn = document.createElement('button');
+        listenBtn.className = 'msg-listen-btn';
+        listenBtn.innerHTML = '🔊 Écouter en morse';
+        listenBtn.onclick = () => playTextAsMorse(m.text);
+
+        div.appendChild(metaDiv);
+        div.appendChild(textDiv);
+        div.appendChild(listenBtn);
+        box.appendChild(div);
     });
+    box.scrollTop = box.scrollHeight;
+}
 
-    document.addEventListener('keyup', (e) => {
-        const isInput = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
-        if (e.code === 'Space' && !isInput && enCoursAppui) {
-            finAppui(e, cibleAppui);
-        }
-    });
+// 6. Logique Apprentissage (200 Leçons + Traducteur)
+let currentLessonIdx = parseInt(localStorage.getItem('morseLesson') || '0');
+if (currentLessonIdx >= LESSONS.length) currentLessonIdx = 0;
+let userMorse = "";
+let hintVisible = true;
 
-    function filtrerChapitre() {
-        chapitreFiltre = document.getElementById('filtreChapitre').value;
-        afficherMenuApprentissage();
+function loadLesson(index) {
+    currentLessonIdx = parseInt(index);
+    localStorage.setItem('morseLesson', currentLessonIdx);
+    document.getElementById('lessonSelect').value = currentLessonIdx;
+    const lesson = LESSONS[currentLessonIdx];
+    document.getElementById('lessonProgress').textContent = `${currentLessonIdx + 1} / ${LESSONS.length}`;
+    document.getElementById('lessonDesc').textContent = lesson.desc;
+    document.getElementById('targetText').textContent = lesson.target;
+    hintVisible = lesson.showHintByDefault;
+    updateHintDisplay();
+    clearInput();
+}
+
+function updateHintDisplay() {
+    const lesson = LESSONS[currentLessonIdx];
+    document.getElementById('hintMorse').textContent = hintVisible ? textToMorseString(lesson.target) : "••• Aide masquée •••";
+}
+function toggleHint() { hintVisible = !hintVisible; updateHintDisplay(); }
+function addSymbol(sym) {
+    if (sym === '.') playBeep(90);
+    if (sym === '-') playBeep(260);
+    userMorse += sym;
+    document.getElementById('userDisplay').textContent = userMorse;
+    document.getElementById('feedback').textContent = "";
+}
+function clearInput() {
+    userMorse = "";
+    document.getElementById('userDisplay').textContent = "";
+    document.getElementById('feedback').textContent = "";
+}
+function playTargetMorse() { playMorseSequence(textToMorseString(LESSONS[currentLessonIdx].target)); }
+function checkAnswer() {
+    const expected = textToMorseString(LESSONS[currentLessonIdx].target);
+    const cleanedUser = userMorse.trim().replace(/\s+/g, ' ');
+    const fb = document.getElementById('feedback');
+    if (cleanedUser === expected) {
+        fb.style.color = "var(--success)";
+        fb.textContent = "🎉 Bravo ! Leçon validée !";
+        addXP(30, "Leçon réussie");
+        setTimeout(() => { if (currentLessonIdx + 1 < LESSONS.length) loadLesson(currentLessonIdx + 1); }, 1200);
+    } else {
+        fb.style.color = "var(--error)";
+        fb.textContent = `❌ Erreur. Attendu : ${expected}`;
     }
+}
 
-    function lancerNiveauActuel() {
-        const nivActuel = NIVEAUX_APPRENTISSAGE.find(n => n.id === profilUtilisateur.learn.niveauMax) || NIVEAUX_APPRENTISSAGE[0];
-        demarrerLecon(nivActuel);
-    }
+function translateToMorse() {
+    document.getElementById('morseOutput').textContent = textToMorseString(document.getElementById('txtToMorse').value);
+}
+function playCustomMorse() {
+    const m = document.getElementById('morseOutput').textContent;
+    if (m) playMorseSequence(m);
+}
+function translateToText() {
+    const m = document.getElementById('morseToTxt').value.trim();
+    document.getElementById('textOutput').textContent = m.split(' / ').map(w => w.split(' ').map(c => REVERSE_MORSE[c] || '').join('')).join(' ');
+}
 
-    function afficherMenuApprentissage() {
-        leconEnCours = null;
-        document.getElementById('learnLevelsView').classList.remove('hidden');
-        document.getElementById('learnExerciseView').classList.add('hidden');
-        document.getElementById('learnCurrentLvl').innerText = profilUtilisateur.learn.niveauMax;
-        document.getElementById('learnStreak').innerText = profilUtilisateur.learn.streak;
-        document.getElementById('learnXP').innerText = profilUtilisateur.learn.xp;
+// 7. Réglages Couleurs & Navigation
+const DEFAULT_COLORS = REWARD_THEMES[0];
+function applyColors(c) {
+    const r = document.documentElement.style;
+    r.setProperty('--bg-main', c.bgMain);
+    r.setProperty('--bg-header', c.bgHeader);
+    r.setProperty('--card-bg', c.cardBg);
+    r.setProperty('--accent-color', c.accent);
+    r.setProperty('--text-main', c.text);
+    r.setProperty('--btn-text', c.btnText);
 
-        const nivCourantObj = NIVEAUX_APPRENTISSAGE.find(n => n.id === profilUtilisateur.learn.niveauMax);
-        const btnCont = document.getElementById('btnContinuerNiveau');
-        if (nivCourantObj) {
-            btnCont.innerText = `▶ CONTINUER : NIVEAU ${nivCourantObj.id} (${nivCourantObj.titre})`;
-        } else {
-            btnCont.innerText = `🏆 PARCOURS TERMINÉ (105/105)`;
-        }
+    document.getElementById('colBgMain').value = c.bgMain;
+    document.getElementById('colBgHeader').value = c.bgHeader;
+    document.getElementById('colCardBg').value = c.cardBg;
+    document.getElementById('colAccent').value = c.accent;
+    document.getElementById('colText').value = c.text;
+    document.getElementById('colBtnText').value = c.btnText;
+}
+function updateColors() {
+    const c = {
+        bgMain: document.getElementById('colBgMain').value,
+        bgHeader: document.getElementById('colBgHeader').value,
+        cardBg: document.getElementById('colCardBg').value,
+        accent: document.getElementById('colAccent').value,
+        text: document.getElementById('colText').value,
+        btnText: document.getElementById('colBtnText').value
+    };
+    localStorage.setItem('morseCustomColors', JSON.stringify(c));
+    applyColors(c);
+}
+function resetColors() {
+    localStorage.setItem('morseCustomColors', JSON.stringify(DEFAULT_COLORS));
+    applyColors(DEFAULT_COLORS);
+}
 
-        const grid = document.getElementById('levelsGrid');
-        grid.innerHTML = "";
+function switchTab(tab) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('sec-' + tab).classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (tab === 'discussion') fetchRemoteMessages();
+}
 
-        const listeAffichee = (chapitreFiltre === 'all')
-            ? NIVEAUX_APPRENTISSAGE
-            : NIVEAUX_APPRENTISSAGE.filter(n => n.chap === parseInt(chapitreFiltre, 10));
-
-        listeAffichee.forEach(niv => {
-            const debloque = niv.id <= profilUtilisateur.learn.niveauMax;
-            const termine = niv.id < profilUtilisateur.learn.niveauMax;
-            const enCours = niv.id === profilUtilisateur.learn.niveauMax;
-
-            const card = document.createElement('div');
-            card.className = `level-card ${termine ? 'completed' : ''} ${enCours ? 'current' : ''} ${debloque ? '' : 'locked'}`;
-            const apercuItems = niv.items.slice(0, 4).join(" • ") + (niv.items.length > 4 ? " ..." : "");
-
-            card.innerHTML = `
-                <div class="level-num">Niveau ${niv.id} • Chap. ${niv.chap}</div>
-                <div class="level-title">${niv.titre}</div>
-                <div class="level-chars">${apercuItems}</div>
-                <div class="level-status">${termine ? '✅ Complété' : (debloque ? '▶ Commencer' : '🔒 Verrouillé')}</div>
-            `;
-            if (debloque) {
-                card.onclick = () => demarrerLecon(niv);
-            }
-            grid.appendChild(card);
-        });
-    }
-
-    function demarrerLecon(niveau) {
-        const questions = [];
-        for (let i = 0; i < 6; i++) {
-            const cible = niveau.items[i % niveau.items.length];
-            const type = (i % 2 === 0) ? 'tap' : 'qcm';
-            questions.push({
-                texte: cible,
-                morse: texteVersMorse(cible),
-                type: type,
-                modeMot: niveau.modeMot,
-                indice: i < 2
-            });
-        }
-        questions.sort(() => Math.random() - 0.5);
-
-        leconEnCours = {
-            niveauId: niveau.id,
-            itemsNiveau: niveau.items,
-            modeMot: niveau.modeMot,
-            questions: questions,
-            index: 0,
-            bonnesReponses: 0
-        };
-
-        document.getElementById('learnLevelsView').classList.add('hidden');
-        document.getElementById('learnExerciseView').classList.remove('hidden');
-        afficherQuestionLecon();
-    }
-
-    function afficherQuestionLecon() {
-        const q = leconEnCours.questions[leconEnCours.index];
-        const total = leconEnCours.questions.length;
-        enAttenteSuivant = false;
-        choixQcmSelectionne = null;
-
-        document.getElementById('lessonProgressBar').style.width = `${(leconEnCours.index / total) * 100}%`;
-        document.getElementById('lessonStepText').innerText = `${leconEnCours.index + 1}/${total}`;
-        document.getElementById('feedbackExo').classList.add('hidden');
-        document.getElementById('btnValiderExo').innerText = "VÉRIFIER";
-
-        const promptEl = document.getElementById('questionPrompt');
-        const targetEl = document.getElementById('targetDisplay');
-        const tapZone = document.getElementById('modeTapZone');
-        const qcmZone = document.getElementById('modeQcmZone');
-
-        if (q.type === 'tap') {
-            promptEl.innerText = q.modeMot ? "Transmettez ce mot/message en morse :" : "Transmettez ce caractère en morse :";
-            targetEl.innerHTML = `${q.texte}${q.indice ? `<span class="hint-code">Indice : ${q.morse}</span>` : ''}`;
-            tapZone.classList.remove('hidden');
-            qcmZone.classList.add('hidden');
-            document.getElementById('learnMorseInput').textContent = "";
-            document.getElementById('learnLiveTrad').innerText = "Aperçu : —";
-            document.getElementById('btnLearnSpaceChar').classList.toggle('hidden', !q.modeMot);
-            document.getElementById('btnLearnSpaceWord').classList.toggle('hidden', !q.texte.includes(" "));
-        } else {
-            promptEl.innerText = q.modeMot ? "Décodez ce message morse :" : "Décodez ce signal morse :";
-            targetEl.innerHTML = q.morse;
-            tapZone.classList.add('hidden');
-            qcmZone.classList.remove('hidden');
-            genererOptionsQcm(q.texte, q.modeMot);
-        }
-    }
-
-    function genererOptionsQcm(bonneReponse, modeMot) {
-        const options = [bonneReponse];
-        let pool = [];
-
-        if (modeMot) {
-            NIVEAUX_APPRENTISSAGE.filter(n => n.modeMot).forEach(n => pool.push(...n.items));
-        } else {
-            pool = Object.values(DICO_MORSE).filter(c => c.length === 1);
-        }
-        pool = [...new Set(pool)];
-
-        while (options.length < 4 && pool.length >= 4) {
-            const alea = pool[Math.floor(Math.random() * pool.length)];
-            if (!options.includes(alea)) options.push(alea);
-        }
-        options.sort(() => Math.random() - 0.5);
-
-        const grid = document.getElementById('qcmOptions');
-        grid.innerHTML = "";
-        options.forEach(opt => {
-            const btn = document.createElement('button');
-            btn.className = 'qcm-btn';
-            btn.innerText = opt;
-            btn.onclick = () => {
-                if (enAttenteSuivant) return;
-                document.querySelectorAll('.qcm-btn').forEach(b => b.classList.remove('selected'));
-                btn.classList.add('selected');
-                choixQcmSelectionne = opt;
-            };
-            grid.appendChild(btn);
-        });
-    }
-
-    function ajouterSymboleLearn(symbole) {
-        if (enAttenteSuivant) return;
-        const preview = document.getElementById('learnMorseInput');
-        if (preview.textContent.length < 90) {
-            preview.textContent += symbole;
-            const trad = traduireMorse(preview.textContent);
-            document.getElementById('learnLiveTrad').innerText = `Aperçu : ${trad || '—'}`;
-        }
-    }
-
-    function effacerLearn() {
-        if (enAttenteSuivant) return;
-        document.getElementById('learnMorseInput').textContent = "";
-        document.getElementById('learnLiveTrad').innerText = "Aperçu : —";
-    }
-
-    function ecouterCodeQuestion() {
-        const q = leconEnCours.questions[leconEnCours.index];
-        if (q) jouerSequenceMorse(q.morse);
-    }
-
-    function verifierReponse() {
-        if (enAttenteSuivant) {
-            leconEnCours.index++;
-            if (leconEnCours.index < leconEnCours.questions.length) {
-                afficherQuestionLecon();
-            } else {
-                terminerLecon();
-            }
-            return;
-        }
-
-        const q = leconEnCours.questions[leconEnCours.index];
-        let estCorrect = false;
-
-        if (q.type === 'tap') {
-            const saisie = document.getElementById('learnMorseInput').textContent.trim().replace(/ {2,}/g, '   ');
-            if (!saisie) return;
-            estCorrect = (saisie === q.morse) || (traduireMorse(saisie) === q.texte);
-        } else {
-            if (!choixQcmSelectionne) return;
-            estCorrect = (choixQcmSelectionne === q.texte);
-        }
-
-        const fb = document.getElementById('feedbackExo');
-        fb.classList.remove('hidden', 'feedback-ok', 'feedback-ko');
-
-        if (estCorrect) {
-            leconEnCours.bonnesReponses++;
-            profilUtilisateur.learn.xp += 10;
-            profilUtilisateur.learn.streak++;
-            fb.classList.add('feedback-ok');
-            fb.innerText = `Bravo ! ${q.texte} = ${q.morse} (+10 XP)`;
-        } else {
-            profilUtilisateur.learn.streak = 0;
-            fb.classList.add('feedback-ko');
-            fb.innerText = `Raté ! La bonne réponse était : ${q.texte} (${q.morse})`;
-        }
-
-        sauvegarderProfil();
-        enAttenteSuivant = true;
-        document.getElementById('btnValiderExo').innerText = "CONTINUER →";
-    }
-
-    function terminerLecon() {
-        document.getElementById('lessonProgressBar').style.width = "100%";
-        const reussi = leconEnCours.bonnesReponses >= 4;
-        if (reussi && leconEnCours.niveauId === profilUtilisateur.learn.niveauMax && profilUtilisateur.learn.niveauMax < NIVEAUX_APPRENTISSAGE.length) {
-            profilUtilisateur.learn.niveauMax++;
-        }
-        sauvegarderProfil();
-
-        alert(reussi
-            ? `Niveau ${leconEnCours.niveauId} réussi ! Score : ${leconEnCours.bonnesReponses}/${leconEnCours.questions.length}. Niveau suivant débloqué !`
-            : `Score : ${leconEnCours.bonnesReponses}/${leconEnCours.questions.length}. Il faut au moins 4/6 pour débloquer le niveau suivant.`
-        );
-        afficherMenuApprentissage();
-    }
-
-    function quitterLecon() {
-        if (confirm("Quitter la leçon en cours ?")) {
-            afficherMenuApprentissage();
-        }
-    }
-
-    function appliquerReglagesVisuels() {
-        const s = profilUtilisateur.settings || DEFAULT_SETTINGS;
-        const root = document.documentElement;
-        root.style.setProperty('--accent', s.accent);
-        root.style.setProperty('--bg-body', s.bgBody);
-        root.style.setProperty('--bg-container', s.bgContainer);
-        root.style.setProperty('--bg-card', s.bgCard);
-        root.style.setProperty('--bg-bubble-me', s.bgBubbleMe);
-        root.style.setProperty('--key-lever', s.keyLever);
-        root.style.setProperty('--key-knob', s.keyKnob);
-        root.style.setProperty('--key-led', s.keyLed);
-        root.style.setProperty('--key-base', s.keyBase);
-    }
-
-    function chargerInterfaceReglages() {
-        const s = profilUtilisateur.settings;
-        document.getElementById('cfgAccent').value = s.accent;
-        document.getElementById('cfgBgBody').value = s.bgBody;
-        document.getElementById('cfgBgContainer').value = s.bgContainer;
-        document.getElementById('cfgBgBubbleMe').value = s.bgBubbleMe;
-
-        document.getElementById('cfgKeyLever').value = s.keyLever;
-        document.getElementById('cfgKeyKnob').value = s.keyKnob;
-        document.getElementById('cfgKeyLed').value = s.keyLed;
-        document.getElementById('cfgKeyBase').value = s.keyBase;
-
-        document.getElementById('cfgSound').checked = s.sound;
-        document.getElementById('cfgVibrate').checked = s.vibrate;
-        document.getElementById('cfgFreq').value = s.freq;
-        document.getElementById('valFreq').innerText = s.freq;
-        document.getElementById('cfgThreshold').value = s.threshold;
-        document.getElementById('valThreshold').innerText = s.threshold;
-        document.getElementById('cfgPlaySpeed').value = s.playSpeed;
-
-        document.getElementById('settingsPseudoDisplay').innerText = profilUtilisateur.pseudo;
-    }
-
-    function majReglageCouleur(cle, valeur) {
-        profilUtilisateur.settings[cle] = valeur;
-        if (cle === 'bgContainer') {
-            profilUtilisateur.settings.bgCard = valeur;
-        }
-        appliquerReglagesVisuels();
-        sauvegarderProfil();
-    }
-
-    function majReglageOption(cle, valeur) {
-        profilUtilisateur.settings[cle] = valeur;
-        if (cle === 'freq') document.getElementById('valFreq').innerText = valeur;
-        if (cle === 'threshold') document.getElementById('valThreshold').innerText = valeur;
-        sauvegarderProfil();
-    }
-
-    function appliquerThemePreset(nomTheme) {
-        const themes = {
-            matrix: {
-                accent: '#00ff41', bgBody: '#121212', bgContainer: '#1e1e1e', bgCard: '#141414',
-                bgBubbleMe: '#0f3818', keyLever: '#ffd700', keyKnob: '#111111', keyLed: '#00ff41', keyBase: '#444444'
-            },
-            gold: {
-                accent: '#ffd700', bgBody: '#1a110a', bgContainer: '#2b1b10', bgCard: '#1f130b',
-                bgBubbleMe: '#422a14', keyLever: '#ffd700', keyKnob: '#141414', keyLed: '#ffae00', keyBase: '#5c3419'
-            },
-            cyber: {
-                accent: '#00e5ff', bgBody: '#0b1320', bgContainer: '#132036', bgCard: '#0e1829',
-                bgBubbleMe: '#0e364f', keyLever: '#00e5ff', keyKnob: '#09111e', keyLed: '#ff007f', keyBase: '#2a3d5c'
-            },
-            amber: {
-                accent: '#ff9d00', bgBody: '#140e07', bgContainer: '#21170c', bgCard: '#191108',
-                bgBubbleMe: '#3b240b', keyLever: '#d4af37', keyKnob: '#1a1108', keyLed: '#ff5500', keyBase: '#4a3520'
+function buildDictGrid(containerId, insertIntoChat) {
+    const grid = document.getElementById(containerId);
+    Object.entries(MORSE).forEach(([char, code]) => {
+        const div = document.createElement('div');
+        div.className = 'dict-item';
+        div.innerHTML = `<div class="dict-char">${char}</div><div class="dict-code">${code}</div>`;
+        div.onclick = () => {
+            playMorseSequence(code);
+            if (insertIntoChat) {
+                document.getElementById('chatInput').value += char;
             }
         };
-        if (themes[nomTheme]) {
-            profilUtilisateur.settings = { ...profilUtilisateur.settings, ...themes[nomTheme] };
-            appliquerReglagesVisuels();
-            chargerInterfaceReglages();
-            sauvegarderProfil();
-        }
-    }
+        grid.appendChild(div);
+    });
+}
 
-    function reinitialiserProgression() {
-        if (confirm("Voulez-vous remettre vos 105 niveaux, votre XP et votre série à zéro ?")) {
-            profilUtilisateur.learn = { niveauMax: 1, xp: 0, streak: 0 };
-            sauvegarderProfil();
-            alert("Progression d'apprentissage réinitialisée au Niveau 1.");
-        }
-    }
+window.onload = function() {
+    const select = document.getElementById('lessonSelect');
+    LESSONS.forEach((l, i) => {
+        const opt = document.createElement('option');
+        opt.value = i; opt.textContent = l.title;
+        select.appendChild(opt);
+    });
 
-    function toutEffacerApp() {
-        if (confirm("Attention : cela supprimera toutes vos discussions, vos réglages et votre progression. Continuer ?")) {
-            localStorage.removeItem('morse_messages_app_v8');
-            localStorage.removeItem(STORAGE_KEY);
-            localStorage.removeItem('morse_messages_app_v5');
-            localStorage.removeItem('morse_messages_app_v4');
-            location.reload();
+    buildDictGrid('dictGridChat', true);
+    buildDictGrid('dictGridLearn', false);
+
+    const savedColors = JSON.parse(localStorage.getItem('morseCustomColors') || 'null');
+    applyColors(savedColors || DEFAULT_COLORS);
+
+    document.getElementById('myUsernameInput').value = localStorage.getItem('morseMyUser') || '';
+    updateXPUI();
+    renderContactsTable();
+    fetchRemoteMessages();
+    loadLesson(currentLessonIdx);
+
+    setInterval(() => {
+        if (document.getElementById('sec-discussion').classList.contains('active')) {
+            fetchRemoteMessages();
         }
-    }
+    }, 8000);
+};
 </script>
 </body>
 </html>
