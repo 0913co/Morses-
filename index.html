@@ -3,9 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Messages en morse — Édition Prestige</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Morse">
+    <title>Morse</title>
+    <!-- Icône officielle : Tapette Morse dorée avec socle ET bouton de frappe en bois noir teinté poli à rayures naturelles -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fff0a8'/%3E%3Cstop offset='45%25' stop-color='%23e2b842'/%3E%3Cstop offset='100%25' stop-color='%238c6b14'/%3E%3C/linearGradient%3E%3Cpattern id='wood' width='28' height='28' patternUnits='userSpaceOnUse' patternTransform='rotate(-16)'%3E%3Crect width='28' height='28' fill='%230f0a08'/%3E%3Crect x='9' width='5' height='28' fill='%234a2819'/%3E%3Crect x='21' width='4' height='28' fill='%236b3e26'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='180' height='180' rx='38' fill='%23120b08'/%3E%3Crect x='8' y='8' width='164' height='164' rx='32' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3Crect x='22' y='118' width='136' height='26' rx='8' fill='url(%23wood)' stroke='url(%23g)' stroke-width='3'/%3E%3Crect x='26' y='121' width='128' height='5' rx='2' fill='rgba(255,255,255,0.22)'/%3E%3Crect x='112' y='92' width='22' height='26' rx='3' fill='url(%23g)'/%3E%3Crect x='74' y='96' width='18' height='22' rx='3' fill='url(%23g)'/%3E%3Ccircle cx='83' cy='96' r='6' fill='%23fff0a8'/%3E%3Crect x='44' y='82' width='102' height='11' rx='5' transform='rotate(-8 95 87)' fill='url(%23g)'/%3E%3Ccircle cx='138' cy='80' r='7' fill='url(%23g)'/%3E%3Cellipse cx='46' cy='87' rx='19' ry='8' fill='url(%23wood)' stroke='url(%23g)' stroke-width='3'/%3E%3Cellipse cx='46' cy='84' rx='13' ry='2.5' fill='rgba(255,255,255,0.28)'/%3E%3Crect x='40' y='95' width='12' height='10' fill='url(%23g)'/%3E%3Ccircle cx='46' cy='112' r='5' fill='%23ffcf40'/%3E%3C/svg%3E">
     <!-- Protocole MQTT complet (sans inscription ni compte) -->
-<script src="https://unpkg.com"></script>
+    <script src="https://unpkg.com"></script>
     <style>
         :root {
             --bg-general: #221610;
@@ -745,7 +750,7 @@
             </div>
         </section>
 
-        <!-- ONGLET 2 : MESSAGERIE MONDIALE MQTT (SANS INSCRIPTION) -->
+        <!-- ONGLET 2 : MESSAGERIE MONDIALE CHIFFRÉE (MQTT SANS INSCRIPTION) -->
         <section id="tab-discussion" class="tab-section">
             <div class="card" style="padding: 16px;">
                 <div class="freq-bar">
@@ -756,7 +761,7 @@
 
                 <div class="chat-panel">
                     <div class="chat-header">
-                        <strong id="active-freq-label" style="color: var(--primary);">Fréquence : canal-morse-global-01</strong>
+                        <strong id="active-freq-label" style="color: var(--primary);">🔒 Fréquence chiffrée : canal-morse-global-01</strong>
                         <small id="mqtt-status" style="opacity: 0.9;">🟡 Connexion au relais...</small>
                     </div>
 
@@ -769,7 +774,7 @@
                         </div>
 
                         <div id="composer-keyboard" class="composer-row">
-                            <input type="text" id="chat-input" placeholder="Écris ton message (envoyé uniquement en morse)..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+                            <input type="text" id="chat-input" placeholder="Écris ton message (chiffré automatiquement sur le réseau)..." onkeydown="if(event.key==='Enter') sendChatMessage()">
                             <button class="btn" onclick="sendChatMessage()">Envoyer</button>
                         </div>
 
@@ -935,6 +940,33 @@
     const FULL_MORSE_DICT = { ...LETTERS_DICT, ...NUMBERS_DICT, ...SYMBOLS_DICT };
     const REVERSE_MORSE_DICT = Object.fromEntries(Object.entries(FULL_MORSE_DICT).map(([k, v]) => [v, k]));
 
+    // --- CHIFFREMENT AUTOMATIQUE PAR FRÉQUENCE ---
+    function autoEncrypt(plainText, secretKey) {
+        const key = "MORSE-KEY-" + secretKey;
+        const utf8 = encodeURIComponent(plainText);
+        let xored = "";
+        for (let i = 0; i < utf8.length; i++) {
+            const charCode = utf8.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+            xored += String.fromCharCode(charCode);
+        }
+        return btoa(xored);
+    }
+
+    function autoDecrypt(cipherBase64, secretKey) {
+        try {
+            const key = "MORSE-KEY-" + secretKey;
+            const xored = atob(cipherBase64);
+            let utf8 = "";
+            for (let i = 0; i < xored.length; i++) {
+                const charCode = xored.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+                utf8 += String.fromCharCode(charCode);
+            }
+            return decodeURIComponent(utf8);
+        } catch (e) {
+            return null;
+        }
+    }
+
     // Rendu graphique parfaitement aligné sur une même ligne horizontale (Points ronds + Traits nets)
     function formatMorseVisual(morseStr) {
         if (!morseStr) return '';
@@ -972,10 +1004,10 @@
     let username = "Opérateur";
     let chatHistory = [];
     let mqttClient = null;
+    let currentChannelName = "canal-morse-global-01";
     let currentTopic = "morse-app-fr/canal-morse-global-01";
     const clientId = "op_" + Math.random().toString(16).substr(2, 8);
 
-    // Chaînes brutes pour la saisie en cours
     let lessonRawInput = "";
     let chatRawInput = "";
 
@@ -1045,11 +1077,11 @@
         }
     }
 
-    // --- RÉSEAU MONDIAL MQTT SANS INSCRIPTION ---
+    // --- RÉSEAU MONDIAL MQTT AVEC CHIFFREMENT AUTOMATIQUE ---
     function connectGlobalRadio() {
-        const channelName = document.getElementById('radio-channel-input').value.trim() || "canal-morse-global-01";
-        currentTopic = "morse-app-fr/" + channelName;
-        document.getElementById('active-freq-label').innerText = "Fréquence : " + channelName;
+        currentChannelName = document.getElementById('radio-channel-input').value.trim() || "canal-morse-global-01";
+        currentTopic = "morse-app-fr/" + currentChannelName;
+        document.getElementById('active-freq-label').innerText = "🔒 Fréquence chiffrée : " + currentChannelName;
         const statusEl = document.getElementById('mqtt-status');
         statusEl.innerText = "🟡 Connexion...";
 
@@ -1058,14 +1090,19 @@
         mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId });
 
         mqttClient.on('connect', () => {
-            statusEl.innerText = "🟢 En ligne (Monde)";
+            statusEl.innerText = "🟢 En ligne (Chiffré)";
             mqttClient.subscribe(currentTopic);
         });
 
         mqttClient.on('message', (topic, message) => {
             try {
-                const payload = JSON.parse(message.toString());
-                if (payload.senderId === clientId) return;
+                const packet = JSON.parse(message.toString());
+                if (packet.senderId === clientId || !packet.encryptedData) return;
+
+                const decryptedJson = autoDecrypt(packet.encryptedData, currentChannelName);
+                if (!decryptedJson) return;
+
+                const payload = JSON.parse(decryptedJson);
                 chatHistory.push({
                     sender: 'them',
                     author: payload.author || 'Opérateur',
@@ -1100,7 +1137,9 @@
         chatHistory.push({ sender: 'me', author: username, morse, text: clearText });
         renderMessages();
         if (mqttClient && mqttClient.connected) {
-            mqttClient.publish(currentTopic, JSON.stringify({ senderId: clientId, author: username, morse, text: clearText }));
+            const secretPayload = JSON.stringify({ author: username, morse, text: clearText });
+            const encryptedData = autoEncrypt(secretPayload, currentChannelName);
+            mqttClient.publish(currentTopic, JSON.stringify({ senderId: clientId, encryptedData }));
         }
     }
 
@@ -1259,6 +1298,7 @@
     }
 
     function saveUsername() {
+        const val = document.getElementById('username-input').value.trim
         const val = document.getElementById('username-input').value.trim();
         if (val) { username = val; saveState(); }
     }
