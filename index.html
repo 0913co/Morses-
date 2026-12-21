@@ -1,910 +1,656 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Morse">
-    <title>Morse</title>
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 180 180'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='35%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%23332016'/%3E%3Cstop offset='100%25' stop-color='%230d0806'/%3E%3C/radialGradient%3E%3ClinearGradient id='gold' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fff6c2'/%3E%3Cstop offset='40%25' stop-color='%23e2b842'/%3E%3Cstop offset='85%25' stop-color='%239e7b1c'/%3E%3Cstop offset='100%25' stop-color='%236b500b'/%3E%3C/linearGradient%3E%3Cpattern id='wood' width='90' height='45' patternUnits='userSpaceOnUse'%3E%3Crect width='90' height='45' fill='%23140b07'/%3E%3Cpath d='M-5 8 Q 22 1, 45 8 T 95 8' fill='none' stroke='%234e2a18' stroke-width='3.5'/%3E%3Cpath d='M-5 19 Q 25 26, 50 18 T 95 19' fill='none' stroke='%23854d2b' stroke-width='2.8'/%3E%3Cpath d='M-5 31 Q 20 23, 48 31 T 95 31' fill='none' stroke='%233a1d10' stroke-width='4'/%3E%3Cpath d='M-5 40 Q 28 46, 55 39 T 95 40' fill='none' stroke='%239c5d36' stroke-width='2.2'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='180' height='180' fill='url(%23bg)'/%3E%3Cellipse cx='90' cy='144' rx='68' ry='8' fill='rgba(0,0,0,0.65)'/%3E%3Crect x='28' y='133' width='18' height='8' rx='3' fill='url(%23gold)'/%3E%3Crect x='134' y='133' width='18' height='8' rx='3' fill='url(%23gold)'/%3E%3Crect x='18' y='113' width='144' height='22' rx='7' fill='url(%23wood)' stroke='url(%23gold)' stroke-width='3'/%3E%3Crect x='22' y='116' width='136' height='4' rx='2' fill='rgba(255,255,255,0.28)'/%3E%3Crect x='128' y='92' width='16' height='21' rx='2' fill='url(%23gold)'/%3E%3Ccircle cx='136' cy='88' r='6' fill='url(%23gold)'/%3E%3Cpath d='M114 113 L117 104 L111 98 L117 92 L113 86' fill='none' stroke='%23e2b842' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M84 113 L90 82 L104 82 L110 113 Z' fill='url(%23gold)'/%3E%3Crect x='92' y='64' width='10' height='18' rx='2' fill='url(%23gold)'/%3E%3Crect x='87' y='60' width='20' height='5' rx='2' fill='%23fff6c2'/%3E%3Crect x='38' y='100' width='20' height='13' rx='2' fill='url(%23gold)'/%3E%3Ccircle cx='48' cy='96' r='5' fill='%23ffdf5d'/%3E%3Crect x='34' y='81' width='112' height='11' rx='5.5' transform='rotate(-5 90 86)' fill='url(%23gold)'/%3E%3Ccircle cx='97' cy='86' r='6.5' fill='%23140b07' stroke='%23fff6c2' stroke-width='2.5'/%3E%3Crect x='41' y='91' width='11' height='5' fill='url(%23gold)'/%3E%3Crect x='37' y='74' width='18' height='8' rx='2' fill='url(%23gold)'/%3E%3Cpath d='M22 74 C22 54, 70 54, 70 74 Z' fill='url(%23wood)' stroke='url(%23gold)' stroke-width='3'/%3E%3Cpath d='M30 65 C38 58, 54 58, 62 65' fill='none' stroke='rgba(255,255,255,0.38)' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23160e0a'/%3E%3Crect x='18' y='113' width='144' height='22' rx='7' fill='%233d2214' stroke='%23e2b842' stroke-width='3'/%3E%3Crect x='34' y='81' width='112' height='11' rx='5' transform='rotate(-5 90 86)' fill='%23e2b842'/%3E%3Cpath d='M22 74 C22 54, 70 54, 70 74 Z' fill='%232b170d' stroke='%23e2b842' stroke-width='3'/%3E%3C/svg%3E">
-    <script src="https://jsdelivr.net"></script>
-    <style>
-        :root {
-            --bg-general: #221610;
-            --bg-header: #160e0a;
-            --bg-card: #322219;
-            --primary: #e2b842;
-            --primary-dark: #9e7b1c;
-            --text-main: #f7f1e8;
-            --text-btn: #160e0a;
-            --bubble-sent: #422d20;
-            --bubble-received: #1c120d;
-            --accent-ok: #58cc02;
-            --accent-ok-dark: #46a302;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-        body { background: #140c08; color: var(--text-main); display: flex; justify-content: center; min-height: 100vh; }
-        input, select, textarea { user-select: text !important; -webkit-user-select: text !important; }
-        .app-shell { width: 100%; max-width: 880px; background: var(--bg-general); min-height: 100vh; display: flex; flex-direction: column; border-left: 1px solid rgba(226,184,66,0.22); border-right: 1px solid rgba(226,184,66,0.22); }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Messages en morse</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    :root {
+      --accent: #d4af37;
+      --bg-main: #0f1013;
+      --bg-header: #16181d;
+      --bg-card: #1c1f26;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --bubble-sent: #2b2618;
+      --bubble-received: #22262f;
+    }
 
-        .morse-visual-line { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 22px; }
-        .morse-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
-        .morse-dash { display: inline-block; width: 26px; height: 8px; border-radius: 4px; background: currentColor; flex-shrink: 0; }
-        .morse-letter-gap { display: inline-block; width: 14px; border-bottom: 1px dashed rgba(226,184,66,0.35); height: 6px; }
-        .morse-word-sep { display: inline-block; width: 3px; height: 18px; background: currentColor; opacity: 0.65; margin: 0 8px; border-radius: 2px; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-        header { background: var(--bg-header); padding: 14px 18px; border-bottom: 1px solid rgba(226,184,66,0.25); position: sticky; top: 0; z-index: 50; }
-        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
-        .header-top h1 { font-size: 1.2rem; font-weight: 900; color: var(--primary); letter-spacing: 0.3px; }
-        .xp-pill { background: rgba(255,255,255,0.06); border: 1px solid rgba(226,184,66,0.45); color: var(--primary); padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; }
-        .palier-bar-wrap { width: 100%; background: rgba(0,0,0,0.45); height: 8px; border-radius: 999px; overflow: hidden; }
-        .palier-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary-dark), var(--primary)); width: 0%; transition: width 0.4s; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
 
-        nav.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg-header); border-bottom: 1px solid rgba(226,184,66,0.2); }
-        .tab-btn { background: none; border: none; color: var(--text-main); padding: 14px 6px; font-size: 0.92rem; font-weight: 800; cursor: pointer; opacity: 0.65; border-bottom: 3px solid transparent; }
-        .tab-btn.active { opacity: 1; color: var(--primary); border-bottom: 3px solid var(--primary); background: rgba(226,184,66,0.08); }
+    header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
 
-        main { padding: 14px; flex: 1; display: flex; flex-direction: column; }
-        .tab-section { display: none; flex: 1; }
-        .tab-section.active { display: flex; flex-direction: column; }
-        .card { background: var(--bg-card); border-radius: 16px; padding: 15px; margin-bottom: 14px; border: 1px solid rgba(226,184,66,0.22); }
-        .card h2, .card h3 { color: var(--primary); margin-bottom: 10px; font-weight: 800; font-size: 1.05rem; }
-        /* QUADRILLAGE DE 367 LEÇONS : 4 ENCADRÉS PAR LIGNE, ESPACEMENT 4px (~1.5mm) */
-        .lessons-grid-4 {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 4px;
-            margin-bottom: 18px;
-        }
-        .lesson-tile {
-            position: relative;
-            background: var(--bg-header);
-            border: 1px solid rgba(226,184,66,0.28);
-            border-radius: 8px;
-            padding: 9px 4px;
-            text-align: center;
-            cursor: pointer;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 62px;
-            touch-action: manipulation;
-        }
-        .lesson-tile-fill {
-            position: absolute;
-            left: 0; top: 0; bottom: 0;
-            background: linear-gradient(90deg, rgba(226,184,66,0.25), rgba(226,184,66,0.42));
-            width: 0%;
-            z-index: 0;
-            transition: width 0.3s ease;
-        }
-        .lesson-tile.completed { border-color: var(--primary); }
-        .lesson-tile.completed .lesson-tile-fill { width: 100%; background: linear-gradient(180deg, rgba(226,184,66,0.38), rgba(158,123,28,0.48)); }
-        .lesson-tile.current { border: 2px solid var(--primary); box-shadow: inset 0 0 10px rgba(226,184,66,0.25); }
-        .lesson-tile.locked { opacity: 0.48; cursor: not-allowed; }
-        .lesson-tile-num { position: relative; z-index: 1; font-weight: 900; font-size: 0.92rem; color: var(--text-main); }
-        .lesson-tile.completed .lesson-tile-num { color: var(--primary); }
-        .lesson-tile-sub { position: relative; z-index: 1; font-size: 0.66rem; opacity: 0.85; margin-top: 2px; font-weight: 700; color: var(--primary); }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    h1 { font-size: 1.15rem; margin: 0; color: var(--accent); }
+    .xp-badge { background: rgba(212, 175, 55, 0.14); border: 1px solid var(--accent); color: var(--accent); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
 
-        /* MANIPULATEUR MORSE ARTICULÉ STYLE TITANIC / MARCONI */
-        .real-keyer-box {
-            width: 100%;
-            background: linear-gradient(180deg, #1b110c 0%, #0d0806 100%);
-            border: 2px solid var(--primary);
-            border-radius: 16px;
-            padding: 8px 10px 6px 10px;
-            cursor: pointer;
-            touch-action: manipulation;
-            user-select: none;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.6), inset 0 1px 4px rgba(255,230,150,0.25);
-            text-align: center;
-        }
-        .real-keyer-box svg { width: 100%; max-width: 340px; height: 116px; display: block; margin: 0 auto; overflow: visible; }
-        .key-lever-group { transform-origin: 188px 74px; transition: transform 0.045s ease-out; }
-        .real-keyer-box.pressed .key-lever-group { transform: rotate(-6.2deg); }
-        .key-spark { opacity: 0; transition: opacity 0.04s; }
-        .real-keyer-box.pressed .key-spark { opacity: 1; }
-        .keyer-caption { font-size: 0.76rem; color: var(--primary); font-weight: 800; margin-top: 2px; }
+    nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .tab-btn { background: transparent; border: 1px solid rgba(150, 150, 150, 0.25); color: var(--text-muted); padding: 8px 6px; border-radius: 8px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    .tab-btn.active { background: var(--accent); color: #111; border-color: var(--accent); }
 
-        /* BOUTONS & MESSAGERIE */
-        .btn { background: linear-gradient(180deg, #f3cf65 0%, var(--primary) 100%); color: var(--text-btn); border: none; padding: 11px 15px; border-radius: 11px; font-weight: 800; cursor: pointer; font-size: 0.9rem; box-shadow: 0 4px 0 var(--primary-dark); touch-action: manipulation; }
-        .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--primary-dark); }
-        .btn-secondary { background: var(--bg-header); color: var(--text-main); border: 1px solid rgba(226,184,66,0.45); box-shadow: 0 4px 0 rgba(0,0,0,0.4); }
-        .btn-danger { background: #5c1d1d; color: #ffd6d6; border: 1px solid #e57373; box-shadow: 0 4px 0 #2e0d0d; }
-        .keyer-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
-        .keyer-actions-grid .btn { padding: 12px 8px; font-size: 0.88rem; }
+    main { flex: 1; padding: 14px; max-width: 680px; width: 100%; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card { background-color: var(--bg-card); border: 1px solid rgba(150, 150, 150, 0.15); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .morse-pad-container {
+      background: linear-gradient(145deg, #4b505a, #32363e);
+      border: 2px solid #6b7280;
+      border-radius: 18px;
+      padding: 16px 12px;
+      margin: 12px 0;
+      text-align: center;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.4), 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
 
-        .send-plane-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
-        .btn-paper-plane {
-            width: 50px; height: 46px; border-radius: 50%; flex-shrink: 0;
-            background: linear-gradient(180deg, #f3cf65 0%, var(--primary) 100%);
-            color: var(--text-btn); border: none; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-            box-shadow: 0 4px 0 var(--primary-dark); touch-action: manipulation;
-        }
-        .btn-paper-plane:active { transform: translateY(3px); }
+    .pad-hint { font-size: 0.8rem; color: #e5e7eb; margin-bottom: 10px; }
+    .amber-gold-key { width: 260px; height: 135px; margin: 0 auto; cursor: pointer; user-select: none; touch-action: manipulation; transition: transform 0.06s ease; }
+    .amber-gold-key:active, .amber-gold-key.pressed { transform: translateY(3px) scale(0.985); }
+    .amber-gold-key svg { width: 100%; height: 100%; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55)); }
 
-        .messages-home-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .messages-home-header h2 { font-size: 1.7rem; font-weight: 900; color: var(--text-main); }
-        .ios-thread-list { background: var(--bg-card); border-radius: 16px; border: 1px solid rgba(226,184,66,0.22); overflow: hidden; }
-        .ios-thread-row { display: flex; align-items: center; padding: 13px 15px; gap: 12px; border-bottom: 1px solid rgba(226,184,66,0.12); cursor: pointer; }
-        .ios-thread-row:last-child { border-bottom: none; }
-        .ios-avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--bg-header); border: 2px solid var(--primary); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0; }
-        .ios-unread-dot { width: 10px; height: 10px; border-radius: 50%; background: #1cb0f6; flex-shrink: 0; }
+    .morse-display {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-height: 44px;
+      font-family: monospace;
+      font-size: 1.25rem;
+      letter-spacing: 2px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      word-break: break-all;
+    }
 
-        .ios-chat-view { display: none; flex-direction: column; background: var(--bg-header); border-radius: 16px; border: 1px solid rgba(226,184,66,0.25); overflow: hidden; flex: 1; }
-        .ios-chat-navbar { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; background: var(--bg-card); border-bottom: 1px solid rgba(226,184,66,0.2); gap: 8px; }
-        .ios-back-btn { background: none; border: none; color: var(--primary); font-size: 1rem; font-weight: 800; cursor: pointer; padding: 6px 8px 6px 0; }
-        .freq-bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(226,184,66,0.15); }
-        .chat-messages { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; height: 270px; }
-        .msg-bubble { max-width: 84%; padding: 11px 14px; border-radius: 16px; font-size: 0.94rem; }
-        .msg-bubble.received { align-self: flex-start; background: var(--bubble-received); border: 1px solid rgba(226,184,66,0.3); }
-        .msg-bubble.sent { align-self: flex-end; background: var(--bubble-sent); border: 1px solid var(--primary); }
-        .msg-morse { color: var(--primary); padding: 4px 0; }
-        .msg-revealed-text { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(226,184,66,0.4); font-size: 0.9rem; color: var(--text-main); display: none; }
-        .mini-btn { background: rgba(0,0,0,0.45); border: 1px solid rgba(226,184,66,0.55); color: var(--primary); padding: 6px 11px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; font-weight: 700; }
-        .chat-composer { padding: 12px; background: var(--bg-card); border-top: 1px solid rgba(226,184,66,0.25); }
+    .controls-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .btn { background: rgba(120, 125, 135, 0.25); color: var(--text-main); border: 1px solid rgba(150, 150, 150, 0.25); padding: 9px 6px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #111; border: none; width: 100%; padding: 11px; font-size: 0.95rem; margin-top: 10px; }
 
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 200; padding: 12px; overflow-y: auto; }
-        .modal-box { background: var(--bg-general); border: 2px solid var(--primary); border-radius: 20px; width: 100%; max-width: 520px; padding: 18px; text-align: center; position: relative; }
-        .close-modal { position: absolute; top: 10px; right: 14px; background: none; border: none; color: var(--text-main); font-size: 1.5rem; cursor: pointer; font-weight: 900; }
-        .step-dots { display: flex; justify-content: center; gap: 5px; margin: 8px 0; }
-        .step-dot { height: 7px; flex: 1; max-width: 34px; border-radius: 99px; background: rgba(255,255,255,0.16); }
-        .step-dot.done { background: var(--primary); }
-        .step-dot.active { background: var(--accent-ok); }
-        .user-morse-screen { background: var(--bg-header); border: 2px solid rgba(226,184,66,0.45); border-radius: 12px; padding: 11px; min-height: 50px; margin: 8px 0; color: var(--accent-ok); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; }
+    .morse-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; margin-top: 10px; }
+    .morse-cell { background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 8px; padding: 6px 4px; text-align: center; cursor: pointer; }
+    .morse-cell strong { display: block; color: var(--accent); }
+    .morse-cell span { font-family: monospace; font-size: 0.82rem; }
 
-        .morse-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
-        .morse-cell { background: var(--bg-header); border: 1px solid rgba(226,184,66,0.25); border-radius: 8px; padding: 8px 4px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-        .morse-cell strong { color: var(--primary); font-size: 0.95rem; }
-        .morse-cell .morse-dot { width: 6px; height: 6px; }
-        .morse-cell .morse-dash { width: 15px; height: 5px; }
+    .chat-box { max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+    .msg { padding: 9px 12px; border-radius: 12px; max-width: 85%; font-size: 0.9rem; }
+    .msg.sent { background: var(--bubble-sent); border: 1px solid var(--accent); align-self: flex-end; }
+    .msg.received { background: var(--bubble-received); align-self: flex-start; }
+    .msg-meta { font-size: 0.72rem; opacity: 0.75; margin-bottom: 3px; }
+    .msg-morse { font-family: monospace; font-size: 1rem; color: var(--accent); }
+    .msg-decoded { margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(150,150,150,0.3); font-size: 0.85rem; }
 
-        .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(128,128,128,0.2); gap: 12px; }
-        .switch { position: relative; display: inline-block; width: 52px; height: 30px; flex-shrink: 0; }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; inset: 0; background: rgba(0,0,0,0.5); border: 1px solid var(--primary); border-radius: 30px; transition: .25s; }
-        .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background: var(--text-main); border-radius: 50%; transition: .25s; }
-        input:checked + .slider { background: var(--primary); }
-        input:checked + .slider:before { transform: translateX(22px); background: var(--text-btn); }
-        input[type="text"] { width: 100%; background: var(--bg-header); border: 1px solid rgba(226,184,66,0.45); color: var(--text-main); padding: 10px 12px; border-radius: 11px; font-size: 0.95rem; }
-    </style>
+    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(150, 150, 150, 0.15); gap: 8px; }
+    input, select { background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(150, 150, 150, 0.3); color: var(--text-main); padding: 7px 10px; border-radius: 6px; }
+
+    .theme-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+    .palette-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin-top: 10px; }
+    .color-dot { width: 100%; aspect-ratio: 1; border-radius: 6px; border: 1px solid rgba(255,255,255,0.25); cursor: pointer; }
+
+    .feedback-banner { padding: 10px; border-radius: 8px; margin-top: 10px; font-weight: 600; text-align: center; display: none; }
+    .feedback-ok { background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #10b981; display: block; }
+    .feedback-err { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #ef4444; display: block; }
+  </style>
 </head>
 <body>
-<div class="app-shell">
-    <header>
-        <div class="header-top">
-            <h1>Messages en morse</h1>
-            <div style="display:flex; gap:8px;">
-                <span class="xp-pill"><span id="xp-total">0</span> XP</span>
-                <span class="xp-pill">Palier <span id="palier-next">300</span></span>
-            </div>
-        </div>
-        <div class="palier-bar-wrap"><div class="palier-bar-fill" id="palier-fill"></div></div>
-    </header>
-
-    <nav class="tabs">
-        <button class="tab-btn active" onclick="switchTab('apprentissage', this)">Apprentissage</button>
-        <button class="tab-btn" onclick="switchTab('discussion', this)">Messages</button>
-        <button class="tab-btn" onclick="switchTab('reglages', this)">Réglages</button>
-    </nav>
-
-    <main>
-        <!-- ONGLET 1 : 367 LEÇONS EN QUADRILLAGE 4 PAR LIGNE (7 À 8 EXERCICES PAR LEÇON) -->
-        <section id="tab-apprentissage" class="tab-section active">
-            <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-                <div>
-                    <h2 style="margin-bottom:3px;">Programme complet (367 leçons)</h2>
-                    <p style="opacity:0.8; font-size:0.84rem;">7 à 8 exercices par leçon avec remplissage progressif.</p>
-                </div>
-                <div style="font-size:1.25rem; font-weight:900; color:var(--primary);"><span id="lesson-progress">1</span>/367</div>
-            </div>
-
-            <div class="lessons-grid-4" id="lessons-grid"></div>
-
-            <div class="card">
-                <h3>Tableau Morse Intégral</h3>
-                <div class="morse-grid" id="grid-all"></div>
-            </div>
-        </section>
-        <!-- ONGLET 2 : MESSAGERIE -->
-        <section id="tab-discussion" class="tab-section">
-            <div id="messages-home-view">
-                <div class="messages-home-header">
-                    <div>
-                        <h2>Messages</h2>
-                        <small id="mqtt-status" style="opacity:0.85;">Connexion au relais...</small>
-                    </div>
-                    <button class="btn" onclick="createNewDiscussion()">+ Nouvelle</button>
-                </div>
-                <div class="ios-thread-list" id="ios-thread-list"></div>
-            </div>
-
-            <div id="ios-chat-view" class="ios-chat-view">
-                <div class="ios-chat-navbar">
-                    <button class="ios-back-btn" onclick="closeDiscussionView()">‹ Messages</button>
-                    <strong id="active-disc-title" style="color:var(--primary);">Discussion 1</strong>
-                    <button class="mini-btn" onclick="renameActiveDiscussion()">Renommer</button>
-                </div>
-
-                <div class="freq-bar">
-                    <span style="font-weight:800; color:var(--primary); font-size:0.82rem; white-space:nowrap;">Fréquence :</span>
-                    <input type="text" id="disc-freq-input" value="canal-morse-global-01" style="padding:7px 10px; font-size:0.86rem;">
-                    <button class="btn" style="padding:8px 12px;" onclick="updateDiscussionFreq()">Rejoindre</button>
-                </div>
-
-                <div class="chat-messages" id="chat-messages"></div>
-
-                <div class="chat-composer">
-                    <div style="display:flex; gap:8px; margin-bottom:10px;">
-                        <button class="mini-btn" onclick="toggleComposerMode('tapette')">Manipulateur Morse</button>
-                        <button class="mini-btn" onclick="toggleComposerMode('keyboard')">Clavier texte</button>
-                    </div>
-
-                    <div id="composer-tapette">
-                        <div class="user-morse-screen" id="chat-tapette-screen" style="margin:0 0 10px 0;"></div>
-
-                        <div class="real-keyer-box" id="chat-keyer-box" onmousedown="pressChatKey(event)" onmouseup="releaseChatKey(event)" ontouchstart="pressChatKey(event)" ontouchend="releaseChatKey(event)">
-                            <svg viewBox="0 0 360 125">
-                                <defs>
-                                    <linearGradient id="brass1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff2b2"/><stop offset="50%" stop-color="#e2b842"/><stop offset="100%" stop-color="#8c6b14"/></linearGradient>
-                                    <pattern id="wood1" width="90" height="45" patternUnits="userSpaceOnUse"><rect width="90" height="45" fill="#120b08"/><path d="M-5 8 Q 22 2, 45 8 T 95 8" fill="none" stroke="#4a2819" stroke-width="3"/><path d="M-5 20 Q 25 27, 50 19 T 95 20" fill="none" stroke="#784628" stroke-width="2.5"/><path d="M-5 34 Q 20 27, 48 34 T 95 34" fill="none" stroke="#8c5432" stroke-width="2.2"/></pattern>
-                                </defs>
-                                <rect x="48" y="112" width="24" height="8" rx="3" fill="url(#brass1)"/>
-                                <rect x="288" y="112" width="24" height="8" rx="3" fill="url(#brass1)"/>
-                                <rect x="30" y="92" width="300" height="22" rx="7" fill="url(#wood1)" stroke="url(#brass1)" stroke-width="2.5"/>
-                                <rect x="275" y="70" width="18" height="22" rx="2" fill="url(#brass1)"/>
-                                <path d="M250 92 L254 84 L246 78 L254 72 L248 66" fill="none" stroke="#e2b842" stroke-width="3"/>
-                                <path d="M174 92 L180 68 L196 68 L202 92 Z" fill="url(#brass1)"/>
-                                <rect x="86" y="80" width="22" height="12" rx="2" fill="url(#brass1)"/>
-                                <circle class="key-spark" cx="97" cy="75" r="9" fill="#ffdf5d"/>
-                                <g class="key-lever-group">
-                                    <rect x="78" y="64" width="212" height="10" rx="5" fill="url(#brass1)"/>
-                                    <circle cx="188" cy="69" r="6" fill="#120b08" stroke="#fff2b2" stroke-width="2"/>
-                                    <rect x="183" y="48" width="10" height="16" rx="2" fill="url(#brass1)"/>
-                                    <rect x="91" y="74" width="12" height="5" fill="url(#brass1)"/>
-                                    <rect x="85" y="56" width="16" height="8" rx="2" fill="url(#brass1)"/>
-                                    <path d="M62 56 C62 36, 124 36, 124 56 Z" fill="url(#wood1)" stroke="url(#brass1)" stroke-width="2.5"/>
-                                </g>
-                            </svg>
-                            <div class="keyer-caption">Manipulateur Morse • Court = Point • Long = Trait</div>
-                        </div>
-
-                        <div class="keyer-actions-grid">
-                            <button class="btn btn-secondary" onclick="addChatSymbol(' ')">Espace lettre</button>
-                            <button class="btn btn-secondary" onclick="addChatSymbol(' / ')">Espace mot (/)</button>
-                            <button class="btn btn-secondary" onclick="backspaceChatSymbol()">Effacer</button>
-                            <button class="btn btn-danger" onclick="resetChatMorse()">Reset</button>
-                        </div>
-
-                        <div class="send-plane-row">
-                            <div style="flex:1; font-size:0.82rem; opacity:0.85;">Envoyer le signal chiffré</div>
-                            <button class="btn-paper-plane" onclick="sendRawMorseMessage()">
-                                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="composer-keyboard" style="display:none; gap:8px; align-items:center;">
-                        <input type="text" id="chat-input" placeholder="Écris ton message..." onkeydown="if(event.key==='Enter') sendChatMessage()">
-                        <button class="btn-paper-plane" onclick="sendChatMessage()">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <!-- ONGLET 3 : RÉGLAGES -->
-        <section id="tab-reglages" class="tab-section">
-            <div class="card">
-                <h3>Profil & Traduction</h3>
-                <div class="setting-row">
-                    <div style="flex:1;">
-                        <label style="display:block; font-size:0.84rem; margin-bottom:5px;">Indicatif / Nom d'opérateur</label>
-                        <input type="text" id="username-input" value="Opérateur">
-                    </div>
-                    <button class="btn" style="margin-top:20px;" onclick="saveUsername()">Enregistrer</button>
-                </div>
-                <div class="setting-row">
-                    <div>
-                        <strong style="display:block;">Bouton « Traduire » sous les messages</strong>
-                        <small style="opacity:0.8;">Révèle le texte décodé sous chaque message reçu</small>
-                    </div>
-                    <label class="switch">
-                        <input type="checkbox" id="toggle-ask-translate" checked onchange="toggleAskTranslation(this.checked)">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-            </div>
-
-            <div class="card">
-                <h3>Audio & Vibrations</h3>
-                <div class="setting-row">
-                    <div><strong>Son du manipulateur</strong></div>
-                    <label class="switch"><input type="checkbox" id="sound-enabled" checked onchange="saveState()"><span class="slider"></span></label>
-                </div>
-                <div class="setting-row">
-                    <div><strong>Vibrations</strong></div>
-                    <label class="switch"><input type="checkbox" id="vibrate-enabled" checked onchange="saveState()"><span class="slider"></span></label>
-                </div>
-                <div class="setting-row">
-                    <div><strong>Tonalité (<span id="freq-val">620</span> Hz)</strong></div>
-                    <input type="range" id="freq-range" min="400" max="1000" value="620" oninput="updateFrequency(this.value)">
-                </div>
-            </div>
-
-            <div class="card">
-                <h3>Apparence : Thèmes & Palette 60 Couleurs</h3>
-                <div class="setting-row" style="flex-wrap:wrap;">
-                    <strong>Mode d'affichage</strong>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button class="btn" onclick="applyThemeMode('blackgold')">Noir & Or</button>
-                        <button class="btn btn-secondary" onclick="applyThemeMode('dark')">Sombre</button>
-                        <button class="btn btn-secondary" onclick="applyThemeMode('light')">Clair</button>
-                    </div>
-                </div>
-
-                <div style="margin-top:12px;">
-                    <label style="display:block; font-size:0.84rem; margin-bottom:6px; color:var(--primary); font-weight:800;">1. Élément à personnaliser :</label>
-                    <select id="color-target-select">
-                        <option value="--primary">Couleur principale (Or / Accent)</option>
-                        <option value="--bg-general">Arrière-plan général</option>
-                        <option value="--bg-header">Barre du haut et onglets</option>
-                        <option value="--bg-card">Fond des encadrés</option>
-                        <option value="--text-main">Couleur du texte</option>
-                        <option value="--bubble-sent">Bulles envoyées</option>
-                        <option value="--bubble-received">Bulles reçues</option>
-                    </select>
-                </div>
-
-                <div style="margin-top:12px;">
-                    <label style="display:block; font-size:0.84rem; margin-bottom:8px; color:var(--primary); font-weight:800;">2. Touche une des 60 couleurs :</label>
-                    <div id="palette-60-grid" style="display:grid; grid-template-columns:repeat(10, 1fr); gap:6px;"></div>
-                </div>
-
-                <div style="margin-top:14px;">
-                    <button class="btn btn-secondary" onclick="applyThemeMode('blackgold')">Réinitialiser Noir & Or</button>
-                </div>
-            </div>
-        </section>
-    </main>
-</div>
-
-<!-- MODALE DES 7 À 8 PETITS EXERCICES PAR LEÇON -->
-<div class="modal-overlay" id="lesson-modal">
-    <div class="modal-box">
-        <button class="close-modal" onclick="closeLesson()">X</button>
-        <div id="lesson-badge" style="color:var(--primary); font-weight:800; margin-bottom:4px; font-size:0.9rem;">Leçon 1 • Exercice 1 / 7</div>
-        <div style="width:100%; height:6px; background:rgba(255,255,255,0.1); border-radius:99px; overflow:hidden; margin-bottom:10px;">
-            <div id="lesson-sub-bar" style="height:100%; background:var(--primary); width:0%; transition:width 0.3s;"></div>
-        </div>
-        <div id="lesson-target" style="font-size:2.4rem; font-weight:900; color:var(--primary); margin:4px 0;">A</div>
-        <div id="lesson-hint" style="display:flex; justify-content:center; margin-bottom:8px;"></div>
-        <div class="user-morse-screen" id="user-morse-input"></div>
-
-        <div class="real-keyer-box" id="lesson-keyer-box" onmousedown="pressKey(event)" onmouseup="releaseKey(event)" ontouchstart="pressKey(event)" ontouchend="releaseKey(event)">
-            <svg viewBox="0 0 360 125">
-                <rect x="48" y="112" width="24" height="8" rx="3" fill="url(#brass1)"/>
-                <rect x="288" y="112" width="24" height="8" rx="3" fill="url(#brass1)"/>
-                <rect x="30" y="92" width="300" height="22" rx="7" fill="url(#wood1)" stroke="url(#brass1)" stroke-width="2.5"/>
-                <rect x="275" y="70" width="18" height="22" rx="2" fill="url(#brass1)"/>
-                <path d="M174 92 L180 68 L196 68 L202 92 Z" fill="url(#brass1)"/>
-                <rect x="86" y="80" width="22" height="12" rx="2" fill="url(#brass1)"/>
-                <circle class="key-spark" cx="97" cy="75" r="9" fill="#ffdf5d"/>
-                <g class="key-lever-group">
-                    <rect x="78" y="64" width="212" height="10" rx="5" fill="url(#brass1)"/>
-                    <circle cx="188" cy="69" r="6" fill="#120b08" stroke="#fff2b2" stroke-width="2"/>
-                    <rect x="91" y="74" width="12" height="5" fill="url(#brass1)"/>
-                    <rect x="85" y="56" width="16" height="8" rx="2" fill="url(#brass1)"/>
-                    <path d="M62 56 C62 36, 124 36, 124 56 Z" fill="url(#wood1)" stroke="url(#brass1)" stroke-width="2.5"/>
-                </g>
-            </svg>
-            <div class="keyer-caption">Manipulateur Morse • Court = Point • Long = Trait</div>
-        </div>
-
-        <div class="keyer-actions-grid">
-            <button class="btn btn-secondary" onclick="addSymbol(' ')">Espace lettre</button>
-            <button class="btn btn-secondary" onclick="addSymbol(' / ')">Espace mot (/)</button>
-            <button class="btn btn-secondary" onclick="backspaceSymbol()">Effacer</button>
-            <button class="btn btn-danger" onclick="resetLessonMorse()">Reset</button>
-            <button class="btn btn-secondary" onclick="playMorseString(getCurrentExercise().morse)">Ecouter</button>
-            <button class="btn btn-secondary" onclick="toggleHint()">Aide</button>
-        </div>
-
-        <button class="btn" id="validate-lesson-btn" style="width:100%; margin-top:12px; padding:14px;" onclick="validateExercise()">Valider l'exercice</button>
+  <header>
+    <div class="top-bar">
+      <h1>Messages en morse</h1>
+      <div class="xp-badge"><span id="xp-count">0</span> XP • Palier 300</div>
     </div>
-</div>
-<script>
-    const DICT = {
-        'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---',
-        'K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-',
-        'U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..',
-        '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.',
-        '.':'.-.-.-',',':'--..--','?':'..--..','!':'-.-.--','@':'.--.-.','+':'.-.-.','-':'-....-','=':'-...-'
+    <nav>
+      <button class="tab-btn active" onclick="switchTab('learn', this)">Apprentissage</button>
+      <button class="tab-btn" onclick="switchTab('messages', this)">Messages</button>
+      <button class="tab-btn" onclick="switchTab('settings', this)">Réglages</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-learn" class="section active">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+          <strong style="color:var(--accent);">Leçon <span id="lesson-num">1</span> / 367</strong>
+          <span style="font-size:0.85rem; opacity:0.75;">Exercice <span id="ex-num">1</span> / 7</span>
+        </div>
+
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-size:0.85rem; opacity:0.75;">Reproduisez en Morse :</div>
+          <div id="target-char" style="font-size:2.6rem; font-weight:800; color:var(--accent);">A</div>
+          <div id="target-hint" style="font-family:monospace; opacity:0.8;">• —</div>
+        </div>
+
+        <div class="morse-display">
+          <span id="learn-input"></span>
+          <span style="font-size:0.75rem; opacity:0.6;">CODE</span>
+        </div>
+
+        <div class="morse-pad-container">
+          <div class="pad-hint">Manipulateur Morse • Court = Point (•) • Long = Trait (—)</div>
+          <div class="amber-gold-key" id="key-learn"></div>
+          <div class="controls-row">
+            <button class="btn" onclick="clearInput('learn')">Effacer</button>
+            <button class="btn" onclick="playTargetSound()">Écouter</button>
+            <button class="btn" onclick="toggleHint()">Aide</button>
+            <button class="btn" onclick="nextExercise()">Passer</button>
+          </div>
+          <button class="btn btn-primary" onclick="checkExercise()">Valider l'exercice</button>
+        </div>
+
+        <div id="learn-feedback" class="feedback-banner"></div>
+      </div>
+
+      <div class="card">
+        <strong style="color:var(--accent); font-size:0.95rem;">Tableau Morse Intégral</strong>
+        <div class="morse-grid" id="morse-table"></div>
+      </div>
+    </section>
+
+    <section id="tab-messages" class="section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <strong style="color:var(--accent);">Canal : <span id="active-channel-label">canal-morse-global-01</span></strong>
+          <span id="msg-net-badge" style="font-size:0.78rem; color:#f59e0b;">● Connexion...</span>
+        </div>
+
+        <div class="chat-box" id="chat-box"></div>
+
+        <div class="morse-display">
+          <span id="msg-input"></span>
+          <span style="font-size:0.75rem; opacity:0.6;">SIGNAL</span>
+        </div>
+        <div style="font-size:0.85rem; margin-bottom:8px;">
+          Décodé : <strong id="msg-decoded-live" style="color:var(--accent);">—</strong>
+        </div>
+
+        <div class="morse-pad-container">
+          <div class="pad-hint">Manipulateur Morse • Court = Point (•) • Long = Trait (—)</div>
+          <div class="amber-gold-key" id="key-msg"></div>
+          <div class="controls-row">
+            <button class="btn" onclick="addSymbol('msg', ' ')">Espace lettre</button>
+            <button class="btn" onclick="addSymbol('msg', ' / ')">Espace mot (/)</button>
+            <button class="btn" onclick="backspaceInput('msg')">Effacer</button>
+            <button class="btn" onclick="clearInput('msg')">Reset</button>
+          </div>
+          <button class="btn btn-primary" onclick="sendMessage()">Envoyer le signal</button>
+        </div>
+      </div>
+    </section>
+    <section id="tab-settings" class="section">
+      <div class="card">
+        <strong style="color:var(--accent);">Réseau Privé Inter-Box & Mode Hors-Ligne</strong>
+        <div class="setting-row">
+          <div>
+            <div>Mode Hors-Ligne Total</div>
+            <div style="font-size:0.75rem; opacity:0.7;">Coupe tout réseau, sauvegarde 100 % locale</div>
+          </div>
+          <input type="checkbox" id="offline-mode" onchange="toggleOfflineMode()" />
+        </div>
+        <div class="setting-row">
+          <span>État du réseau</span>
+          <span id="relay-status" style="font-size:0.82rem; font-weight:600; color:#f59e0b;">● Connexion...</span>
+        </div>
+        <div style="margin-top:10px;">
+          <label style="font-size:0.85rem; display:block; margin-bottom:6px;">Code unique du réseau privé (partagé entre box) :</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="freq-code" value="canal-morse-global-01" style="flex:1;" placeholder="Ex: reseau-box-75" />
+            <button class="btn" style="background:var(--accent); color:#111;" onclick="applyNetworkCode()">Connecter</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="color:var(--accent);">Profil & Audio</strong>
+        <div class="setting-row">
+          <span>Indicatif d'opérateur</span>
+          <input type="text" id="operator-name" value="Opérateur" style="width:140px;" onchange="saveLocalState()" />
+        </div>
+        <div class="setting-row">
+          <span>Traduire sous les messages</span>
+          <input type="checkbox" id="show-translate" checked onchange="saveLocalState()" />
+        </div>
+        <div class="setting-row">
+          <span>Son du manipulateur</span>
+          <input type="checkbox" id="sound-enabled" checked onchange="saveLocalState()" />
+        </div>
+        <div class="setting-row">
+          <span>Vibrations</span>
+          <input type="checkbox" id="vibrate-enabled" checked onchange="saveLocalState()" />
+        </div>
+        <div class="setting-row">
+          <span>Tonalité (<span id="freq-val">620</span> Hz)</span>
+          <input type="range" id="tone-freq" min="400" max="900" value="620" oninput="document.getElementById('freq-val').textContent=this.value; saveLocalState();" />
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="color:var(--accent);">Apparence : Thèmes & Palette 60 Couleurs</strong>
+        <div class="theme-btns">
+          <button class="btn" style="background:#0f1013; color:#d4af37; border-color:#d4af37;" onclick="applyPresetTheme('gold')">Noir & Or</button>
+          <button class="btn" style="background:#18181b; color:#f4f4f5;" onclick="applyPresetTheme('dark')">Sombre</button>
+          <button class="btn" style="background:#f3f4f6; color:#111827;" onclick="applyPresetTheme('light')">Clair</button>
+        </div>
+
+        <div style="margin-top:10px;">
+          <label style="font-size:0.85rem; display:block; margin-bottom:5px;">1. Élément à personnaliser :</label>
+          <select id="color-target" style="width:100%;">
+            <option value="--accent">Couleur principale (Or / Accent)</option>
+            <option value="--bg-main">Arrière-plan général</option>
+            <option value="--bg-header">Barre du haut et onglets</option>
+            <option value="--bg-card">Fond des encadrés</option>
+            <option value="--text-main">Couleur du texte</option>
+            <option value="--bubble-sent">Bulles envoyées</option>
+            <option value="--bubble-received">Bulles reçues</option>
+          </select>
+        </div>
+
+        <div style="margin-top:10px; font-size:0.85rem;">2. Touche une des 60 couleurs :</div>
+        <div class="palette-grid" id="palette-60"></div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const MORSE_DICT = {
+      'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.',
+      'G': '--.', 'H': '....', 'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..',
+      'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.',
+      'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-',
+      'Y': '-.--', 'Z': '--..',
+      '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-',
+      '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.'
     };
-    const REV_DICT = Object.fromEntries(Object.entries(DICT).map(([k, v]) => [v, k]));
 
-    const PALETTE_60 = [
-        '#e2b842','#f3cf65','#ffd700','#ffb300','#ff8f00','#ff6f00','#d4af37','#b5891b','#8c6b14','#fff0b3',
-        '#f7f1e8','#ffffff','#f5efe6','#e6dccf','#d7ccc8','#bcaaa4','#a1887f','#8d6e63','#6d4c41','#4e342e',
-        '#322219','#221610','#160e0a','#09090b','#000000','#141417','#1c1c21','#261f0d','#3b2518','#5d4037',
-        '#58cc02','#46a302','#2e7d32','#1b5e20','#00c853','#00bfa5','#00897b','#006064','#a5d6a7','#69f0ae',
-        '#1cb0f6','#0288d1','#01579b','#2979ff','#304ffe','#5c6bc0','#7e57c2','#ab47bc','#ec407a','#ff5252',
-        '#e53935','#b71c1c','#d84315','#f4511e','#fb8c00','#fdd835','#90a4ae','#607d8b','#455a64','#263238'
-    ];
+    const REVERSE_MORSE = Object.fromEntries(Object.entries(MORSE_DICT).map(([k, v]) => [v, k]));
+    const LETTERS = Object.keys(MORSE_DICT);
+    const CLIENT_ID = 'op_' + Math.random().toString(16).slice(2, 8);
 
-    function initPalette60() {
-        const grid = document.getElementById('palette-60-grid');
-        grid.innerHTML = '';
-        PALETTE_60.forEach(hex => {
-            const swatch = document.createElement('button');
-            swatch.type = 'button';
-            swatch.style.cssText = `background:${hex}; height:28px; border-radius:6px; border:1px solid rgba(255,255,255,0.35); cursor:pointer; touch-action:manipulation;`;
-            swatch.onclick = () => {
-                const targetVar = document.getElementById('color-target-select').value;
-                updateVar(targetVar, hex);
-                saveState();
-            };
-            grid.appendChild(swatch);
-        });
+    function renderMorseKeySVG(idSuffix) {
+      return '<svg viewBox="0 0 320 170" xmlns="http://w3.org">' +
+        '<defs>' +
+          '<linearGradient id="amberWood-' + idSuffix + '" x1="0%" y1="0%" x2="100%" y2="100%">' +
+            '<stop offset="0%" stop-color="#c96a1b" /><stop offset="40%" stop-color="#8f3b0a" />' +
+            '<stop offset="75%" stop-color="#b35412" /><stop offset="100%" stop-color="#5a2104" />' +
+          '</linearGradient>' +
+          '<pattern id="grain-' + idSuffix + '" width="100" height="36" patternUnits="userSpaceOnUse">' +
+            '<path d="M0 8 Q 25 2, 50 8 T 100 8" fill="none" stroke="#3b1402" stroke-width="1.6" opacity="0.45"/>' +
+            '<path d="M0 18 Q 30 25, 60 18 T 100 18" fill="none" stroke="#4a1a03" stroke-width="2.1" opacity="0.4"/>' +
+            '<path d="M0 29 Q 20 22, 50 29 T 100 29" fill="none" stroke="#2d0e01" stroke-width="1.3" opacity="0.5"/>' +
+          '</pattern>' +
+          '<linearGradient id="goldMetal-' + idSuffix + '" x1="0%" y1="0%" x2="0%" y2="100%">' +
+            '<stop offset="0%" stop-color="#fff0a6" /><stop offset="35%" stop-color="#eab308" />' +
+            '<stop offset="70%" stop-color="#b47b05" /><stop offset="100%" stop-color="#fde047" />' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<rect x="20" y="112" width="280" height="34" rx="8" fill="url(#amberWood-' + idSuffix + ')" stroke="url(#goldMetal-' + idSuffix + ')" stroke-width="3.5" />' +
+        '<rect x="20" y="112" width="280" height="34" rx="8" fill="url(#grain-' + idSuffix + ')" />' +
+        '<rect x="52" y="94" width="18" height="18" rx="2" fill="url(#goldMetal-' + idSuffix + ')" />' +
+        '<circle cx="61" cy="90" r="7" fill="url(#goldMetal-' + idSuffix + ')" />' +
+        '<rect x="242" y="104" width="24" height="8" rx="2" fill="#18181b" />' +
+        '<rect x="246" y="92" width="16" height="12" rx="2" fill="url(#goldMetal-' + idSuffix + ')" />' +
+        '<path d="M138 112 L148 64 L172 64 L182 112 Z" fill="url(#goldMetal-' + idSuffix + ')" />' +
+        '<circle cx="160" cy="74" r="9" fill="#fef08a" stroke="#92400e" stroke-width="2" />' +
+        '<rect x="75" y="68" width="185" height="11" rx="4" fill="url(#goldMetal-' + idSuffix + ')" />' +
+        '<rect x="108" y="48" width="8" height="22" fill="url(#goldMetal-' + idSuffix + ')" />' +
+        '<rect x="102" y="44" width="20" height="6" rx="2" fill="url(#goldMetal-' + idSuffix + ')" />' +
+        '<rect x="196" y="52" width="8" height="18" fill="url(#goldMetal-' + idSuffix + ')" />' +
+        '<rect x="190" y="48" width="20" height="6" rx="2" fill="url(#goldMetal-' + idSuffix + ')" />' +
+        '<rect x="122" y="121" width="76" height="16" rx="3" fill="url(#goldMetal-' + idSuffix + ')" />' +
+        '<text x="160" y="132" font-size="8.5" font-weight="bold" text-anchor="middle" fill="#422006" font-family="sans-serif">MORSE • OR</text>' +
+        '<ellipse cx="64" cy="68" rx="34" ry="13" fill="url(#amberWood-' + idSuffix + ')" stroke="#451a03" stroke-width="1.5" />' +
+        '<ellipse cx="64" cy="68" rx="34" ry="13" fill="url(#grain-' + idSuffix + ')" />' +
+      '</svg>';
     }
 
-    function autoEncrypt(txt, keyStr) {
-        const k = "MORSE-" + keyStr;
-        const u = encodeURIComponent(txt);
-        let out = "";
-        for (let i = 0; i < u.length; i++) out += String.fromCharCode(u.charCodeAt(i) ^ k.charCodeAt(i % k.length));
-        return btoa(out);
+    let state = { xp: 0, lesson: 1, exercise: 1, targetChar: 'A', learnInput: '', msgInput: '', showHint: true, history: new Array() };
+    let audioCtx = null, activeOsc = null, mqttClient = null, currentTopic = '';
+
+    function saveLocalState() {
+      try {
+        const data = {
+          xp: state.xp, lesson: state.lesson, exercise: state.exercise,
+          history: state.history.slice(-40),
+          offline: document.getElementById('offline-mode').checked,
+          code: document.getElementById('freq-code').value,
+          opName: document.getElementById('operator-name').value,
+          freq: document.getElementById('tone-freq').value
+        };
+        localStorage.setItem('morse_app_data_v1', JSON.stringify(data));
+      } catch (e) {}
     }
 
-    function autoDecrypt(b64, keyStr) {
-        try {
-            const k = "MORSE-" + keyStr;
-            const raw = atob(b64);
-            let u = "";
-            for (let i = 0; i < raw.length; i++) u += String.fromCharCode(raw.charCodeAt(i) ^ k.charCodeAt(i % k.length));
-            return decodeURIComponent(u);
-        } catch (e) { return null; }
-    }
-
-    function formatMorseVisual(morseStr) {
-        if (!morseStr) return '';
-        let html = '<span class="morse-visual-line">';
-        for (let ch of morseStr) {
-            if (ch === '.') html += '<span class="morse-dot"></span>';
-            else if (ch === '-') html += '<span class="morse-dash"></span>';
-            else if (ch === '/') html += '<span class="morse-word-sep"></span>';
-            else if (ch === ' ') html += '<span class="morse-letter-gap"></span>';
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem('morse_app_data_v1');
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.xp) state.xp = data.xp;
+        if (data.lesson) state.lesson = data.lesson;
+        if (data.exercise) state.exercise = data.exercise;
+        if (data.history) state.history = data.history;
+        if (typeof data.offline === 'boolean') document.getElementById('offline-mode').checked = data.offline;
+        if (data.code) document.getElementById('freq-code').value = data.code;
+        if (data.opName) document.getElementById('operator-name').value = data.opName;
+        if (data.freq) {
+          document.getElementById('tone-freq').value = data.freq;
+          document.getElementById('freq-val').textContent = data.freq;
         }
-        return html + '</span>';
+        document.getElementById('xp-count').textContent = state.xp;
+        state.history.forEach(m => renderChatDOM(m.sender, m.morse, m.isSent, m.customText));
+      } catch (e) {}
     }
 
-    function textToMorse(text) {
-        return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase()
-            .split('').map(c => c === ' ' ? '/' : (DICT[c] || c)).join(' ');
+    function updateNetworkUI(text, color) {
+      const ids = new Array('relay-status', 'msg-net-badge');
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.textContent = text; el.style.color = color; }
+      });
     }
 
-    function morseToText(morse) {
-        return morse.trim().split(/\s*\/\s*/).map(word =>
-            word.trim().split(/\s+/).map(code => REV_DICT[code] || (code ? '[' + code + '?]' : '')).join('')
-        ).join(' ');
+    function toggleOfflineMode() {
+      saveLocalState();
+      if (document.getElementById('offline-mode').checked) {
+        if (mqttClient) { try { mqttClient.end(true); } catch (e) {} mqttClient = null; }
+        updateNetworkUI('● Mode Hors-Ligne (Local)', '#38bdf8');
+      } else {
+        connectRelay();
+      }
     }
 
-    const TOTAL_LESSONS = 367;
-    let unlockedLesson = 1, totalXP = 0, lessons = [], activeLesson = null, currentExIdx = 0, hintVisible = true;
-    let lessonProgressMap = {};
-    let pressStartTime = 0, signalFrequency = 620, askTranslationEnabled = true, username = "Opérateur";
-    let mqttClient = null, isThreadOpen = false, activeDiscIndex = 0;
-    const clientId = "op_" + Math.random().toString(16).substr(2, 8);
-    let discussions = [
-        { id: 1, title: "Discussion 1", freq: "canal-morse-global-01", unread: false, messages: [] },
-        { id: 2, title: "Discussion 2", freq: "frequence-02", unread: false, messages: [] }
-    ];
-    let lessonRawInput = "", chatRawInput = "";
-
-    function saveState() {
-        const styles = getComputedStyle(document.documentElement);
-        localStorage.setItem('morsePrestige367', JSON.stringify({
-            unlockedLesson, totalXP, lessonProgressMap, username, askTranslationEnabled, signalFrequency, discussions, activeDiscIndex,
-            soundEnabled: document.getElementById('sound-enabled').checked,
-            vibrateEnabled: document.getElementById('vibrate-enabled').checked,
-            colors: {
-                '--primary': styles.getPropertyValue('--primary').trim(),
-                '--bg-general': styles.getPropertyValue('--bg-general').trim(),
-                '--bg-header': styles.getPropertyValue('--bg-header').trim(),
-                '--bg-card': styles.getPropertyValue('--bg-card').trim(),
-                '--text-main': styles.getPropertyValue('--text-main').trim(),
-                '--text-btn': styles.getPropertyValue('--text-btn').trim(),
-                '--bubble-sent': styles.getPropertyValue('--bubble-sent').trim(),
-                '--bubble-received': styles.getPropertyValue('--bubble-received').trim()
-            }
-        }));
+    function applyNetworkCode() {
+      const code = (document.getElementById('freq-code').value || 'canal-morse-global-01').trim();
+      document.getElementById('active-channel-label').textContent = code;
+      saveLocalState();
+      if (document.getElementById('offline-mode').checked) {
+        updateNetworkUI('● Mode Hors-Ligne (Local)', '#38bdf8');
+        return;
+      }
+      if (!mqttClient || !mqttClient.connected) { connectRelay(); return; }
+      const newTopic = 'morse_prive_interbox/' + code;
+      if (currentTopic) mqttClient.unsubscribe(currentTopic);
+      currentTopic = newTopic;
+      mqttClient.subscribe(currentTopic);
+      appendChatBubble('Relais Privé', '... --- ...', false, 'Canal actif : ' + code);
     }
 
-    function loadState() {
-        try {
-            const d = JSON.parse(localStorage.getItem('morsePrestige367'));
-            if (!d) return;
-            if (d.unlockedLesson) unlockedLesson = d.unlockedLesson;
-            if (d.totalXP) totalXP = d.totalXP;
-            if (d.lessonProgressMap) lessonProgressMap = d.lessonProgressMap;
-            if (d.username) { username = d.username; document.getElementById('username-input').value = username; }
-            if (d.discussions && d.discussions.length) discussions = d.discussions;
-            if (typeof d.activeDiscIndex === 'number') activeDiscIndex = Math.min(d.activeDiscIndex, discussions.length - 1);
-            if (typeof d.askTranslationEnabled === 'boolean') {
-                askTranslationEnabled = d.askTranslationEnabled;
-                document.getElementById('toggle-ask-translate').checked = askTranslationEnabled;
-            }
-            if (d.signalFrequency) {
-                signalFrequency = d.signalFrequency;
-                document.getElementById('freq-range').value = signalFrequency;
-                document.getElementById('freq-val').innerText = signalFrequency;
-            }
-            if (d.colors) Object.entries(d.colors).forEach(([k, v]) => { if (v) updateVar(k, v); });
-        } catch (e) {}
+    function connectRelay() {
+      if (document.getElementById('offline-mode').checked) {
+        updateNetworkUI('● Mode Hors-Ligne (Local)', '#38bdf8');
+        return;
+      }
+      if (typeof mqtt === 'undefined') { updateNetworkUI('● Mode Hors-Ligne', '#38bdf8'); return; }
+      updateNetworkUI('● Connexion au réseau...', '#f59e0b');
+      try {
+        mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+        mqttClient.on('connect', () => {
+          updateNetworkUI('● Réseau Inter-Box Actif', '#10b981');
+          applyNetworkCode();
+        });
+        mqttClient.on('offline', () => updateNetworkUI('● Hors-Ligne (Sauvegarde locale)', '#f59e0b'));
+        mqttClient.on('message', (topic, payload) => {
+          if (document.getElementById('offline-mode').checked) return;
+          try {
+            const data = JSON.parse(payload.toString());
+            if (data.senderId === CLIENT_ID) return;
+            appendChatBubble(data.sender, data.morse, false);
+          } catch (e) {}
+        });
+      } catch (e) { updateNetworkUI('● Mode Hors-Ligne', '#38bdf8'); }
     }
-
-    let audioCtx = null;
-    function beep(duration = 110) {
-        if (document.getElementById('vibrate-enabled')?.checked && navigator.vibrate) navigator.vibrate(duration);
-        if (!document.getElementById('sound-enabled')?.checked) return;
+    function startTone() {
+      if (!document.getElementById('sound-enabled').checked) return;
+      try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.type = 'sine'; osc.frequency.value = signalFrequency;
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); setTimeout(() => osc.stop(), duration);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = Number(document.getElementById('tone-freq').value) || 620;
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        activeOsc = osc;
+      } catch (e) {}
     }
 
-    function playMorseString(str) {
-        let delay = 0;
-        for (let c of str) {
-            if (c === '.') { setTimeout(() => beep(95), delay); delay += 200; }
-            else if (c === '-') { setTimeout(() => beep(260), delay); delay += 360; }
-            else if (c === ' ' || c === '/') { delay += 240; }
-        }
+    function stopTone() {
+      if (activeOsc) { try { activeOsc.stop(); activeOsc.disconnect(); } catch (e) {} activeOsc = null; }
     }
 
-    function connectGlobalRadio() {
-        const statusEl = document.getElementById('mqtt-status');
-        if (typeof mqtt === 'undefined') { statusEl.innerText = "Mode hors-ligne"; return; }
-        statusEl.innerText = "Connexion au relais...";
-        if (mqttClient) mqttClient.end();
-        mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId });
+    function bindMorseKey(elementId, mode) {
+      const el = document.getElementById(elementId);
+      el.innerHTML = renderMorseKeySVG(mode);
+      let pressStart = 0;
 
-        mqttClient.on('connect', () => {
-            statusEl.innerText = "En ligne (Chiffré)";
-            discussions.forEach(d => mqttClient.subscribe("morse-app-fr/" + d.freq));
-        });
+      const onDown = (e) => {
+        e.preventDefault();
+        if (pressStart !== 0) return;
+        pressStart = Date.now();
+        el.classList.add('pressed');
+        startTone();
+        if (document.getElementById('vibrate-enabled').checked && navigator.vibrate) navigator.vibrate(30);
+      };
 
-        mqttClient.on('message', (topic, message) => {
-            try {
-                const pkt = JSON.parse(message.toString());
-                if (pkt.senderId === clientId || !pkt.enc) return;
-                const freq = topic.replace("morse-app-fr/", "");
-                const dec = autoDecrypt(pkt.enc, freq);
-                if (!dec) return;
-                const payload = JSON.parse(dec);
-                discussions.forEach((d, idx) => {
-                    if (d.freq === freq) {
-                        d.messages.push({ sender: 'them', author: payload.author || 'Opérateur', morse: payload.morse, text: payload.text || morseToText(payload.morse) });
-                        if (!isThreadOpen || idx !== activeDiscIndex) d.unread = true;
-                    }
-                });
-                beep(70); saveState(); renderDiscussionsHome();
-                if (isThreadOpen) renderMessages();
-            } catch (e) {}
-        });
+      const onUp = (e) => {
+        e.preventDefault();
+        if (pressStart === 0) return;
+        const duration = Date.now() - pressStart;
+        pressStart = 0;
+        el.classList.remove('pressed');
+        stopTone();
+        addSymbol(mode, duration < 220 ? '.' : '-');
+      };
+
+      el.addEventListener('pointerdown', onDown);
+      el.addEventListener('pointerup', onUp);
+      el.addEventListener('pointerleave', onUp);
+      el.addEventListener('pointercancel', onUp);
     }
 
-    function renderDiscussionsHome() {
-        const list = document.getElementById('ios-thread-list');
-        list.innerHTML = '';
-        discussions.forEach((d, idx) => {
-            const last = d.messages[d.messages.length - 1];
-            const row = document.createElement('div');
-            row.className = 'ios-thread-row';
-            row.innerHTML = `
-                ${d.unread ? '<span class="ios-unread-dot"></span>' : ''}
-                <div class="ios-avatar">${d.title.substring(0, 2).toUpperCase()}</div>
-                <div style="flex:1; min-width:0;">
-                    <div style="display:flex; justify-content:space-between;">
-                        <strong>${d.title}</strong>
-                        <small style="color:var(--primary);">${d.freq}</small>
-                    </div>
-                    <div style="font-size:0.84rem; opacity:0.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                        ${last ? last.morse : 'Aucun signal'}
-                    </div>
-                </div>`;
-            row.onclick = () => openDiscussionView(idx);
-            list.appendChild(row);
-        });
+    function addSymbol(mode, sym) {
+      if (mode === 'learn') {
+        state.learnInput += sym;
+        document.getElementById('learn-input').textContent = formatVisualMorse(state.learnInput);
+      } else {
+        state.msgInput += sym;
+        document.getElementById('msg-input').textContent = formatVisualMorse(state.msgInput);
+        document.getElementById('msg-decoded-live').textContent = decodeMorse(state.msgInput) || '—';
+      }
     }
 
-    function openDiscussionView(idx) {
-        activeDiscIndex = idx; isThreadOpen = true; discussions[idx].unread = false;
-        document.getElementById('active-disc-title').innerText = discussions[idx].title;
-        document.getElementById('disc-freq-input').value = discussions[idx].freq;
-        document.getElementById('messages-home-view').style.display = 'none';
-        document.getElementById('ios-chat-view').style.display = 'flex';
-        saveState(); renderMessages();
+    function formatVisualMorse(str) { return str.replace(/\./g, '•').replace(/-/g, '—'); }
+
+    function clearInput(mode) {
+      if (mode === 'learn') {
+        state.learnInput = '';
+        document.getElementById('learn-input').textContent = '';
+        document.getElementById('learn-feedback').className = 'feedback-banner';
+      } else {
+        state.msgInput = '';
+        document.getElementById('msg-input').textContent = '';
+        document.getElementById('msg-decoded-live').textContent = '—';
+      }
     }
 
-    function closeDiscussionView() {
-        isThreadOpen = false;
-        document.getElementById('ios-chat-view').style.display = 'none';
-        document.getElementById('messages-home-view').style.display = 'block';
-        renderDiscussionsHome();
+    function backspaceInput(mode) {
+      if (mode === 'msg') {
+        state.msgInput = state.msgInput.slice(0, -1);
+        document.getElementById('msg-input').textContent = formatVisualMorse(state.msgInput);
+        document.getElementById('msg-decoded-live').textContent = decodeMorse(state.msgInput) || '—';
+      }
     }
 
-    function createNewDiscussion() {
-        const n = discussions.length + 1;
-        discussions.push({ id: Date.now(), title: "Discussion " + n, freq: "canal-morse-0" + n, unread: false, messages: [] });
-        if (mqttClient && mqttClient.connected) mqttClient.subscribe("morse-app-fr/canal-morse-0" + n);
-        saveState(); openDiscussionView(discussions.length - 1);
+    function decodeMorse(code) {
+      return code.trim().split(' / ').map(w => w.trim().split(/\s+/).map(c => REVERSE_MORSE.at ? (REVERSE_MORSE[c] || '') : (REVERSE_MORSE[c] || '')).join('')).join(' ');
     }
 
-    function renameActiveDiscussion() {
-        const name = prompt("Nom de la discussion :", discussions[activeDiscIndex].title);
-        if (name && name.trim()) {
-            discussions[activeDiscIndex].title = name.trim();
-            document.getElementById('active-disc-title').innerText = name.trim();
-            saveState(); renderDiscussionsHome();
-        }
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      btn.classList.add('active');
     }
 
-    function updateDiscussionFreq() {
-        const f = document.getElementById('disc-freq-input').value.trim();
-        if (!f) return;
-        discussions[activeDiscIndex].freq = f;
-        if (mqttClient && mqttClient.connected) mqttClient.subscribe("morse-app-fr/" + f);
-        saveState(); renderDiscussionsHome();
-        alert("Connecté à la fréquence chiffrée : " + f);
+    function updateExerciseUI() {
+      document.getElementById('lesson-num').textContent = state.lesson;
+      document.getElementById('ex-num').textContent = state.exercise;
+      state.targetChar = LETTERS.at((state.lesson + state.exercise - 2) % LETTERS.length);
+      document.getElementById('target-char').textContent = state.targetChar;
+      const code = MORSE_DICT[state.targetChar];
+      document.getElementById('target-hint').textContent = state.showHint ? formatVisualMorse(code) : 'Indice masqué';
+      clearInput('learn');
     }
 
-    function sendChatMessage() {
-        const inp = document.getElementById('chat-input');
-        if (!inp.value.trim()) return;
-        publishMorsePacket(textToMorse(inp.value.trim()), inp.value.trim());
-        inp.value = '';
+    function toggleHint() { state.showHint = !state.showHint; updateExerciseUI(); }
+
+    function checkExercise() {
+      const expected = MORSE_DICT[state.targetChar];
+      const fb = document.getElementById('learn-feedback');
+      if (state.learnInput === expected) {
+        state.xp += 15;
+        document.getElementById('xp-count').textContent = state.xp;
+        saveLocalState();
+        fb.textContent = 'Excellent ! +15 XP';
+        fb.className = 'feedback-banner feedback-ok';
+        setTimeout(nextExercise, 900);
+      } else {
+        fb.textContent = 'Incorrect. Attendu : ' + formatVisualMorse(expected);
+        fb.className = 'feedback-banner feedback-err';
+      }
     }
 
-    function sendRawMorseMessage() {
-        const m = chatRawInput.trim();
-        if (!m) return;
-        publishMorsePacket(m, morseToText(m));
-        resetChatMorse();
+    function nextExercise() {
+      state.exercise++;
+      if (state.exercise > 7) { state.exercise = 1; state.lesson++; }
+      saveLocalState();
+      updateExerciseUI();
     }
 
-    function publishMorsePacket(morse, clearText) {
-        const disc = discussions[activeDiscIndex];
-        disc.messages.push({ sender: 'me', author: username, morse, text: clearText });
-        saveState(); renderMessages();
-        if (mqttClient && mqttClient.connected) {
-            const enc = autoEncrypt(JSON.stringify({ author: username, morse, text: clearText }), disc.freq);
-            mqttClient.publish("morse-app-fr/" + disc.freq, JSON.stringify({ senderId: clientId, enc }));
-        }
+    function playMorseSequence(seq) {
+      let delay = 0;
+      for (const ch of seq) {
+        const dur = ch === '.' ? 110 : 280;
+        setTimeout(startTone, delay);
+        setTimeout(stopTone, delay + dur);
+        delay += dur + 110;
+      }
     }
 
-    function renderMessages() {
-        const box = document.getElementById('chat-messages');
-        box.innerHTML = '';
-        discussions[activeDiscIndex].messages.forEach((msg, idx) => {
-            const div = document.createElement('div');
-            div.className = 'msg-bubble ' + (msg.sender === 'me' ? 'sent' : 'received');
-            const tradBtn = (msg.sender === 'them' && askTranslationEnabled)
-                ? `<button class="mini-btn" onclick="revealTranslation(${idx})">Traduire</button>` : '';
-            div.innerHTML = `
-                <div style="font-size:0.72rem; opacity:0.75; font-weight:800; margin-bottom:4px;">${msg.author}</div>
-                <div class="msg-morse">${formatMorseVisual(msg.morse)}</div>
-                <div class="msg-revealed-text" id="rev-msg-${idx}">Texte décodé : <strong>${msg.text}</strong></div>
-                <div style="margin-top:8px; display:flex; gap:8px; justify-content:flex-end;">
-                    ${tradBtn}
-                    <button class="mini-btn" onclick="playMorseString('${msg.morse.replace(/'/g, "\\'")}')">Ecouter</button>
-                </div>`;
-            box.appendChild(div);
-        });
-        box.scrollTop = box.scrollHeight;
+    function playTargetSound() { playMorseSequence(MORSE_DICT[state.targetChar]); }
+
+    function buildMorseTable() {
+      const container = document.getElementById('morse-table');
+      LETTERS.forEach(char => {
+        const cell = document.createElement('div');
+        cell.className = 'morse-cell';
+        cell.innerHTML = '<strong>' + char + '</strong><span>' + formatVisualMorse(MORSE_DICT[char]) + '</span>';
+        cell.onclick = () => playMorseSequence(MORSE_DICT[char]);
+        container.appendChild(cell);
+      });
     }
 
-    function revealTranslation(idx) {
-        const el = document.getElementById('rev-msg-' + idx);
-        if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    function renderChatDOM(sender, rawMorse, isSent, customText) {
+      const box = document.getElementById('chat-box');
+      const showTr = document.getElementById('show-translate').checked;
+      const decoded = customText || decodeMorse(rawMorse) || '(Signal inconnu)';
+      const div = document.createElement('div');
+      div.className = 'msg ' + (isSent ? 'sent' : 'received');
+      div.innerHTML = '<div class="msg-meta">' + sender + '</div>' +
+                      '<div class="msg-morse">' + formatVisualMorse(rawMorse) + '</div>' +
+                      (showTr ? '<div class="msg-decoded">' + decoded + '</div>' : '');
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
     }
 
-    function toggleComposerMode(m) {
-        document.getElementById('composer-tapette').style.display = m === 'tapette' ? 'block' : 'none';
-        document.getElementById('composer-keyboard').style.display = m === 'keyboard' ? 'flex' : 'none';
+    function appendChatBubble(sender, rawMorse, isSent, customText) {
+      renderChatDOM(sender, rawMorse, isSent, customText);
+      state.history.push({ sender: sender, morse: rawMorse, isSent: isSent, customText: customText });
+      saveLocalState();
     }
 
-    function pressChatKey(e) { if (e) e.preventDefault(); pressStartTime = Date.now(); document.getElementById('chat-keyer-box').classList.add('pressed'); }
-    function releaseChatKey(e) {
-        if (e) e.preventDefault();
-        document.getElementById('chat-keyer-box').classList.remove('pressed');
-        addChatSymbol((Date.now() - pressStartTime) < 200 ? '.' : '-');
-    }
-    function addChatSymbol(s) {
-        if (s === '.') beep(95);
-        if (s === '-') beep(250);
-        chatRawInput += s;
-        document.getElementById('chat-tapette-screen').innerHTML = formatMorseVisual(chatRawInput);
-    }
-    function backspaceChatSymbol() {
-        if (chatRawInput.endsWith(' / ')) chatRawInput = chatRawInput.slice(0, -3);
-        else chatRawInput = chatRawInput.slice(0, -1);
-        document.getElementById('chat-tapette-screen').innerHTML = formatMorseVisual(chatRawInput);
-    }
-    function resetChatMorse() { chatRawInput = ""; document.getElementById('chat-tapette-screen').innerHTML = ''; }
-
-    // 367 LEÇONS AVEC 7 À 8 EXERCICES CHACUNE
-    function initLessons() {
-        const keys = Object.keys(DICT);
-        const words = ['SOS','OK','HI','GO','MORSE','RADIO','CODE','SIGNAL','PARIS','MER','PORT','NORD','SUD','EST','OUEST','2026','ALPHA','BRAVO','ECHO','DELTA','ZULU','VICTOR'];
-        for (let i = 1; i <= TOTAL_LESSONS; i++) {
-            const count = (i % 2 === 1) ? 7 : 8;
-            const exercises = [];
-            for (let s = 0; s < count; s++) {
-                let txt;
-                if (i <= 120) txt = keys[(i * 7 + s * 3) % keys.length];
-                else if (i <= 260) txt = words[(i + s) % words.length];
-                else txt = words[(i + s) % words.length] + "-" + ((i + s) % 9 + 1);
-                exercises.push({ text: txt, morse: txt.split('').map(c => DICT[c] || c).join(' ') });
-            }
-            const xp = i <= 120 ? 12 : (i <= 260 ? 16 : 20);
-            lessons.push({ id: i, xp, exercises });
-        }
+    function sendMessage() {
+      const raw = state.msgInput.trim();
+      if (!raw) return;
+      const opName = document.getElementById('operator-name').value || 'Opérateur';
+      appendChatBubble(opName, raw, true);
+      const isOffline = document.getElementById('offline-mode').checked;
+      if (!isOffline && mqttClient && mqttClient.connected && currentTopic) {
+        mqttClient.publish(currentTopic, JSON.stringify({ senderId: CLIENT_ID, sender: opName, morse: raw }));
+      }
+      clearInput('msg');
     }
 
-    function renderLessonsGrid() {
-        const grid = document.getElementById('lessons-grid');
-        grid.innerHTML = '';
-        lessons.forEach(l => {
-            const done = lessonProgressMap[l.id] || 0;
-            const total = l.exercises.length;
-            const pct = Math.min(100, Math.round((done / total) * 100));
-            const isCompleted = l.id < unlockedLesson || done >= total;
-            const isCurrent = l.id === unlockedLesson && !isCompleted;
-            const isLocked = l.id > unlockedLesson;
-
-            const tile = document.createElement('button');
-            tile.className = 'lesson-tile ' + (isCompleted ? 'completed' : (isCurrent ? 'current' : 'locked'));
-            tile.innerHTML = `
-                <div class="lesson-tile-fill" style="width:${isCompleted ? 100 : pct}%"></div>
-                <div class="lesson-tile-content">
-                    <span class="lesson-tile-num">Leçon ${l.id}</span>
-                    <span class="lesson-tile-sub">${isLocked ? 'Verrouillée' : (isCompleted ? 'Terminée' : done + '/' + total + ' ex.')}</span>
-                </div>`;
-            if (!isLocked) tile.onclick = () => openLesson(l);
-            grid.appendChild(tile);
-        });
-        document.getElementById('lesson-progress').innerText = Math.min(unlockedLesson, TOTAL_LESSONS);
-        document.getElementById('xp-total').innerText = totalXP;
-        document.getElementById('palier-next').innerText = (Math.floor(totalXP / 300) + 1) * 300;
-        document.getElementById('palier-fill').style.width = `${((totalXP % 300) / 300) * 100}%`;
+    function applyPresetTheme(mode) {
+      const r = document.documentElement.style;
+      if (mode === 'gold') {
+        r.setProperty('--accent', '#d4af37'); r.setProperty('--bg-main', '#0f1013');
+        r.setProperty('--bg-header', '#16181d'); r.setProperty('--bg-card', '#1c1f26');
+        r.setProperty('--text-main', '#f3f4f6'); r.setProperty('--bubble-sent', '#2b2618');
+        r.setProperty('--bubble-received', '#22262f');
+      } else if (mode === 'dark') {
+        r.setProperty('--accent', '#38bdf8'); r.setProperty('--bg-main', '#09090b');
+        r.setProperty('--bg-header', '#18181b'); r.setProperty('--bg-card', '#18181b');
+        r.setProperty('--text-main', '#fafafa'); r.setProperty('--bubble-sent', '#1e293b');
+        r.setProperty('--bubble-received', '#27272a');
+      } else {
+        r.setProperty('--accent', '#b45309'); r.setProperty('--bg-main', '#f3f4f6');
+        r.setProperty('--bg-header', '#ffffff'); r.setProperty('--bg-card', '#ffffff');
+        r.setProperty('--text-main', '#111827'); r.setProperty('--bubble-sent', '#fef3c7');
+        r.setProperty('--bubble-received', '#e5e7eb');
+      }
     }
 
-    function openLesson(l) {
-        activeLesson = l;
-        const savedStep = lessonProgressMap[l.id] || 0;
-        currentExIdx = savedStep >= l.exercises.length ? 0 : savedStep;
-        hintVisible = true;
-        loadExerciseStep();
-        document.getElementById('lesson-modal').style.display = 'flex';
+    function buildPalette60() {
+      const grid = document.getElementById('palette-60');
+      const colors = new Array();
+      for (let h = 0; h < 360; h += 30) {
+        colors.push('hsl(' + h + ', 85%, 65%)');
+        colors.push('hsl(' + h + ', 80%, 50%)');
+        colors.push('hsl(' + h + ', 75%, 35%)');
+        colors.push('hsl(' + h + ', 65%, 20%)');
+      }
+      const neutrals = new Array('#ffffff','#e5e7eb','#d1d5db','#9ca3af','#6b7280','#4b5563','#374151','#1f2937','#111827','#09090b','#d4af37','#f59e0b');
+      colors.slice(0, 48).concat(neutrals).forEach(col => {
+        const dot = document.createElement('div');
+        dot.className = 'color-dot';
+        dot.style.backgroundColor = col;
+        dot.onclick = () => {
+          const targetVar = document.getElementById('color-target').value;
+          document.documentElement.style.setProperty(targetVar, col);
+        };
+        grid.appendChild(dot);
+      });
     }
 
-    function getCurrentExercise() {
-        return activeLesson.exercises[currentExIdx];
-    }
-
-    function loadExerciseStep() {
-        const ex = getCurrentExercise();
-        const total = activeLesson.exercises.length;
-        lessonRawInput = "";
-        document.getElementById('lesson-badge').innerText = `Leçon ${activeLesson.id} • Exercice ${currentExIdx + 1} / ${total}`;
-        document.getElementById('lesson-sub-bar').style.width = `${(currentExIdx / total) * 100}%`;
-        document.getElementById('lesson-target').innerText = ex.text;
-        document.getElementById('lesson-hint').innerHTML = formatMorseVisual(ex.morse);
-        document.getElementById('lesson-hint').style.visibility = hintVisible ? 'visible' : 'hidden';
-        document.getElementById('user-morse-input').innerHTML = '';
-    }
-
-    function closeLesson() { document.getElementById('lesson-modal').style.display = 'none'; }
-    function toggleHint() { hintVisible = !hintVisible; document.getElementById('lesson-hint').style.visibility = hintVisible ? 'visible' : 'hidden'; }
-    function pressKey(e) { if (e) e.preventDefault(); pressStartTime = Date.now(); document.getElementById('lesson-keyer-box').classList.add('pressed'); }
-    function releaseKey(e) {
-        if (e) e.preventDefault();
-        document.getElementById('lesson-keyer-box').classList.remove('pressed');
-        addSymbol((Date.now() - pressStartTime) < 200 ? '.' : '-');
-    }
-    function addSymbol(s) {
-        if (s === '.') beep(95);
-        if (s === '-') beep(250);
-        lessonRawInput += s;
-        document.getElementById('user-morse-input').innerHTML = formatMorseVisual(lessonRawInput);
-    }
-    function backspaceSymbol() {
-        if (lessonRawInput.endsWith(' / ')) lessonRawInput = lessonRawInput.slice(0, -3);
-        else lessonRawInput = lessonRawInput.slice(0, -1);
-        document.getElementById('user-morse-input').innerHTML = formatMorseVisual(lessonRawInput);
-    }
-    function resetLessonMorse() { lessonRawInput = ""; document.getElementById('user-morse-input').innerHTML = ''; }
-
-    function validateExercise() {
-        const ex = getCurrentExercise();
-        if (lessonRawInput.trim() === ex.morse) {
-            currentExIdx++;
-            lessonProgressMap[activeLesson.id] = Math.max(lessonProgressMap[activeLesson.id] || 0, currentExIdx);
-            if (currentExIdx >= activeLesson.exercises.length) {
-                totalXP += activeLesson.xp;
-                if (activeLesson.id === unlockedLesson && unlockedLesson <= TOTAL_LESSONS) unlockedLesson++;
-                saveState();
-                closeLesson();
-                renderLessonsGrid();
-            } else {
-                saveState();
-                renderLessonsGrid();
-                loadExerciseStep();
-            }
-        } else {
-            alert("Code incorrect. Séquence attendue : " + ex.morse);
-        }
-    }
-
-    function renderMorseTables() {
-        const el = document.getElementById('grid-all');
-        Object.entries(DICT).forEach(([k, v]) => {
-            const d = document.createElement('div');
-            d.className = 'morse-cell';
-            d.innerHTML = `<strong>${k}</strong>${formatMorseVisual(v)}`;
-            d.onclick = () => playMorseString(v);
-            el.appendChild(d);
-        });
-    }
-
-    function switchTab(tab, btn) {
-        document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById('tab-' + tab).classList.add('active');
-        btn.classList.add('active');
-        if (tab === 'discussion') closeDiscussionView();
-    }
-
-    function saveUsername() {
-        const v = document.getElementById('username-input').value.trim();
-        if (v) { username = v; saveState(); alert("Indicatif enregistré : " + username); }
-    }
-    function toggleAskTranslation(en) { askTranslationEnabled = en; saveState(); if (isThreadOpen) renderMessages(); }
-    function updateFrequency(val) { signalFrequency = parseInt(val); document.getElementById('freq-val').innerText = val; saveState(); }
-    function updateVar(n, v) { document.documentElement.style.setProperty(n, v); }
-
-    function applyThemeMode(m) {
-        if (m === 'light') {
-            updateVar('--bg-general','#f5efe6'); updateVar('--bg-header','#e6dccf'); updateVar('--bg-card','#ffffff');
-            updateVar('--primary','#b5891b'); updateVar('--text-main','#241811'); updateVar('--text-btn','#ffffff');
-            updateVar('--bubble-sent','#f3e5c0'); updateVar('--bubble-received','#ece4d8');
-        } else if (m === 'dark') {
-            updateVar('--bg-general','#221610'); updateVar('--bg-header','#160e0a'); updateVar('--bg-card','#322219');
-            updateVar('--primary','#e2b842'); updateVar('--text-main','#f7f1e8'); updateVar('--text-btn','#160e0a');
-            updateVar('--bubble-sent','#422d20'); updateVar('--bubble-received','#1c120d');
-        } else {
-            updateVar('--bg-general','#09090b'); updateVar('--bg-header','#000000'); updateVar('--bg-card','#141417');
-            updateVar('--primary','#e2b842'); updateVar('--text-main','#f7f1e8'); updateVar('--text-btn','#09090b');
-            updateVar('--bubble-sent','#261f0d'); updateVar('--bubble-received','#141417');
-        }
-        saveState();
-    }
-
-    initPalette60();
-    loadState();
-    initLessons();
-    renderLessonsGrid();
-    renderMorseTables();
-    renderDiscussionsHome();
-    connectGlobalRadio();
-</script>
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalState();
+      document.getElementById('active-channel-label').textContent = document.getElementById('freq-code').value;
+      bindMorseKey('key-learn', 'learn');
+      bindMorseKey('key-msg', 'msg');
+      buildMorseTable();
+      buildPalette60();
+      updateExerciseUI();
+      connectRelay();
+    });
+  </script>
 </body>
 </html>
