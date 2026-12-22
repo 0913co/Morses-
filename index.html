@@ -4,6 +4,74 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Messages en morse</title>
+  <!-- Configuration plein écran type application native sur iPad -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Morse" />
+<link id="app-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+
+<script>
+  (function() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+
+    // 1. Fond noir profond
+    ctx.fillStyle = '#0f1013';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // 2. Socle en bois ambré
+    const woodGrad = ctx.createLinearGradient(60, 310, 452, 390);
+    woodGrad.addColorStop(0, '#c96a1b');
+    woodGrad.addColorStop(0.5, '#8f3b0a');
+    woodGrad.addColorStop(1, '#5a2104');
+    ctx.fillStyle = woodGrad;
+    ctx.beginPath();
+    ctx.roundRect(60, 315, 392, 75, 18);
+    ctx.fill();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#d4af37';
+    ctx.stroke();
+
+    // 3. Pivot central en laiton doré
+    const goldGrad = ctx.createLinearGradient(0, 150, 0, 320);
+    goldGrad.addColorStop(0, '#fff0a6');
+    goldGrad.addColorStop(0.5, '#eab308');
+    goldGrad.addColorStop(1, '#b47b05');
+    ctx.fillStyle = goldGrad;
+    ctx.beginPath();
+    ctx.moveTo(225, 315);
+    ctx.lineTo(240, 200);
+    ctx.lineTo(272, 200);
+    ctx.lineTo(287, 315);
+    ctx.closePath();
+    ctx.fill();
+
+    // 4. Bras horizontal du manipulateur
+    ctx.beginPath();
+    ctx.roundRect(125, 205, 275, 24, 8);
+    ctx.fill();
+
+    // 5. Contact arrière & vis de réglage
+    ctx.fillRect(355, 165, 16, 40);
+    ctx.beginPath();
+    ctx.roundRect(343, 155, 40, 12, 4);
+    ctx.fill();
+
+    // 6. Poignée en bois (bouton de frappe)
+    ctx.fillStyle = woodGrad;
+    ctx.beginPath();
+    ctx.ellipse(125, 202, 52, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#451a03';
+    ctx.stroke();
+
+    // Injection de l'icône générée pour l'iPad
+    document.getElementById('app-icon').href = canvas.toDataURL('image/png');
+  })();
+</script>
   <script src="https://unpkg.com"></script>
   <style>
     :root {
