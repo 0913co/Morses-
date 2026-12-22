@@ -72,7 +72,7 @@
     document.getElementById('app-icon').href = canvas.toDataURL('image/png');
   })();
 </script>
-  <script src="https://unpkg.com"></script>
+<script src="https://unpkg.com"></script>
   <style>
     :root {
       --accent: #d4af37;
@@ -187,7 +187,7 @@
     </div>
     <nav>
       <button class="tab-btn active" onclick="switchTab('learn', this)">Apprentissage</button>
-      <button class="tab-btn" onclick="switchTab('messages', this)">Messages</button>
+      <button id="nav-msg-btn" class="tab-btn" onclick="switchTab('messages', this)">Messages</button>
       <button class="tab-btn" onclick="switchTab('settings', this)">Réglages</button>
     </nav>
   </header>
@@ -434,14 +434,22 @@
     }
 
     function toggleOfflineMode() {
-      saveLocalState();
-      if (document.getElementById('offline-mode').checked) {
-        if (mqttClient) { try { mqttClient.end(true); } catch (e) {} mqttClient = null; }
-        updateNetworkUI('● Mode Hors-Ligne (Local)', '#38bdf8');
-      } else {
-        connectRelay();
-      }
+  saveLocalState();
+  const isOffline = document.getElementById('offline-mode').checked;
+  const msgBtn = document.getElementById('nav-msg-btn');
+
+  if (isOffline) {
+    if (mqttClient) { try { mqttClient.end(true); } catch (e) {} mqttClient = null; }
+    updateNetworkUI('● Hors-ligne (0 donnée mobile)', '#38bdf8');
+    if (msgBtn) { msgBtn.disabled = true; msgBtn.style.opacity = '0.35'; }
+    if (document.getElementById('tab-messages').classList.contains('active')) {
+      switchTab('learn', document.querySelector('.tab-btn'));
     }
+  } else {
+    if (msgBtn) { msgBtn.disabled = false; msgBtn.style.opacity = '1'; }
+    connectRelay();
+  }
+}
 
     function applyNetworkCode() {
       const code = (document.getElementById('freq-code').value || 'canal-morse-global-01').trim();
